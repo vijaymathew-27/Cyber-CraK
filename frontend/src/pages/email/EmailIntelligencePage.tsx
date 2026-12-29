@@ -25,6 +25,9 @@ import { DemoNotice } from "../../components/ui/DemoNotice";
 import { EmptyState } from "../../components/ui/Feedback";
 import { ScoreGauge } from "../../components/ui/ScoreGauge";
 import { useToast } from "../../components/ui/Toast";
+import { useDataMode } from "../../context/DataModeContext";
+import { DemoIntelBrowser } from "../../components/threats/DemoIntelBrowser";
+import { DEMO_EMAIL_RECORDS, type DemoEmailRecord } from "../../data/demoEnvironment";
 import { api, type EmailResult } from "../../services/intelligenceApi";
 import { demoEmailResult } from "../../services/demoResults";
 import { cn, formatDateTime } from "../../lib/utils";
@@ -69,6 +72,8 @@ function AuthBadge({ label, status, explanation }: { label: string; status: stri
 
 export function EmailIntelligencePage() {
   const toast = useToast();
+  const { isDemo } = useDataMode();
+  const [view, setView] = useState<"records" | "analyzer">("records");
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [mode, setMode] = useState<Mode>("paste");
   const [subject, setSubject] = useState("URGENT: Your account will be suspended in 24 hours");
@@ -81,8 +86,8 @@ export function EmailIntelligencePage() {
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [analysis, setAnalysis] = useState<EmailResult | null>(demoEmailResult);
-  const [source, setSource] = useState<"live" | "demo" | null>("demo");
+  const [analysis, setAnalysis] = useState<EmailResult | null>(isDemo ? demoEmailResult : null);
+  const [source, setSource] = useState<"live" | "demo" | null>(isDemo ? "demo" : null);
 
   const extractDomain = (value: string) => {
     const match = value.match(/@([\w.-]+)/);
@@ -139,23 +144,54 @@ export function EmailIntelligencePage() {
       setSource("live");
       toast.success("Email analysis complete", `${result.classification.replace(/_/g, " ")} · risk ${result.risk_score.toFixed(2)}`);
     } catch {
-      const domain = extractDomain(sender);
-      const demo: EmailResult = {
-        ...demoEmailResult,
-        subject: subject || demoEmailResult.subject,
-        sender: sender || demoEmailResult.sender,
-        sender_domain: domain || demoEmailResult.sender_domain,
-      };
-      setAnalysis(demo);
-      setSource("demo");
-      toast.warning("Analysis service offline — demo report shown", "The analysis engine is not reachable; results are clearly labelled as demo.");
+      if (isDemo) {
+        const domain = extractDomain(sender);
+        const demo: EmailResult = {
+          ...demoEmailResult,
+          subject: subject || demoEmailResult.subject,
+          sender: sender || demoEmailResult.sender,
+          sender_domain: domain || demoEmailResult.sender_domain,
+        };
+        setAnalysis(demo);
+        setSource("demo");
+        toast.warning("Demo report shown", "Synthetic result generated in Demo Mode.");
+      } else {
+        setAnalysis(null);
+        setSource(null);
+        toast.error("Email analysis engine unavailable", "Live mode never falls back to synthetic reports.");
+      }
     } finally {
       setLoading(false);
     }
   };
 
+  const inspectDemoEmail = (rec: DemoEmailRecord) => {
+    setSubject(rec.subject);
+    setSender(rec.sender);
+    setReplyTo(rec.reply_to);
+    setBody(rec.analysis_result);
+    setAnalysis({
+      ...demoEmailResult,
+      subject: rec.subject,
+      sender: rec.sender,
+      reply_to: rec.reply_to,
+      sender_domain: extractDomain(rec.sender),
+      spf_status: rec.spf,
+      dkim_status: rec.dkim,
+      dmarc_status: rec.dmarc,
+      risk_score: rec.risk_score / 100,
+      classification: rec.classification.toUpperCase().replace(/\s+/g, "_"),
+      content_risk_indicators: rec.suspicious_indicators,
+      links: rec.linked_url ? [rec.linked_url] : [],
+      suspicious_links: rec.linked_url && rec.risk_score >= 50 ? [rec.linked_url] : [],
+    });
+    setSource("demo");
+    setView("analyzer");
+  };
+
+  const activeAnalysis = isDemo ? analysis : source === "live" ? analysis : null;
   const classificationTone =
-    analysis?.classification.includes("HIGH") ? "crit" : analysis?.classification === "SUSPICIOUS" ? "warn" : "ok";
+    activeAnalysis?.classification.includes("HIGH") || activeAnalysis?.classification === "PHISHING" ? "crit" : activeAnalysis?.classification === "SUSPICIOUS" ? "warn" : "ok";
 
   return (
     <div className="space-y-5">
@@ -165,16 +201,147 @@ export function EmailIntelligencePage() {
         subtitle="Detect phishing, impersonation and social-engineering emails with explainable, non-technical evidence."
         meta={
           <>
-            <Badge tone={source === "live" ? "ok" : "warn"} dot>{source === "live" ? "Live analyser" : "Demo report"}</Badge>
-            <DemoNotice compact />
+            <Badge tone={isDemo ? "warn" : source === "live" ? "ok" : "muted"} dot>
+              {isDemo ? "Demo dataset · synthetic" : "Live analyser"}
+            </Badge>
+            {isDemo && <DemoNotice compact />}
           </>
         }
         actions={
-          <Button variant="ghost" onClick={() => { setAnalysis(null); setSource(null); }} disabled={!analysis}>
-            Clear results
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {isDemo && (
+              <div className="inline-flex rounded-md border border-line bg-canvas p-0.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setView("records")}
+                  className={cn(
+                    "cursor-pointer rounded px-2.5 py-1 font-medium transition",
+                    view === "records" ? "bg-panel text-ink" : "text-muted hover:text-ink",
+                  )}
+                >
+                  Demo Records
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView("analyzer")}
+                  className={cn(
+                    "cursor-pointer rounded px-2.5 py-1 font-medium transition",
+                    view === "analyzer" ? "bg-panel text-ink" : "text-muted hover:text-ink",
+                  )}
+                >
+                  Email Analyzer
+                </button>
+              </div>
+            )}
+            <Button variant="ghost" onClick={() => { setAnalysis(null); setSource(null); }} disabled={!activeAnalysis}>
+              Clear results
+            </Button>
+          </div>
         }
       />
+
+      {isDemo && view === "records" ? (
+        <DemoIntelBrowser<DemoEmailRecord>
+          datasetLabel="Analyzed Emails (Demo Dataset)"
+          rows={DEMO_EMAIL_RECORDS}
+          searchPlaceholder="Search sender, subject, classification, or indicator..."
+          searchText={(r) => `${r.id} ${r.sender} ${r.reply_to} ${r.subject} ${r.classification} ${r.suspicious_indicators.join(" ")}`}
+          severityOf={(r) => r.risk_level}
+          categoryLabel="classifications"
+          categoryOf={(r) => r.classification}
+          linkedIncidentOf={(r) => r.linked_incident_id}
+          onInspectInAnalyzer={inspectDemoEmail}
+          inspectLabel="Open in email analyzer"
+          metrics={[
+            { label: "Emails analyzed", value: DEMO_EMAIL_RECORDS.length, hint: "Synthetic mailbox sample" },
+            { label: "Phishing / Spoofed", value: DEMO_EMAIL_RECORDS.filter((r) => r.classification === "Phishing" || r.classification === "Spoofed Sender").length, tone: "crit", hint: "High impersonation risk" },
+            { label: "DMARC failed / missing", value: DEMO_EMAIL_RECORDS.filter((r) => r.dmarc !== "PASS").length, tone: "warn", hint: "Authentication anomalies" },
+            { label: "Linked to incidents", value: DEMO_EMAIL_RECORDS.filter((r) => r.linked_incident_id).length, tone: "cyan", hint: "Cross-channel evidence" },
+          ]}
+          columns={[
+            {
+              key: "subject",
+              label: "Subject / Sender",
+              sortValue: (r) => r.subject,
+              render: (r) => (
+                <div className="max-w-[260px]">
+                  <p className="truncate text-xs font-medium text-ink">{r.subject}</p>
+                  <p className="truncate font-mono text-[10.5px] text-faint">{r.sender}</p>
+                </div>
+              ),
+            },
+            {
+              key: "classification",
+              label: "Classification",
+              sortValue: (r) => r.classification,
+              render: (r) => <span className="text-xs text-ink">{r.classification}</span>,
+            },
+            {
+              key: "auth",
+              label: "SPF / DKIM / DMARC",
+              render: (r) => (
+                <span className="font-mono text-[10.5px] text-muted">
+                  <span className={r.spf === "PASS" ? "text-ok" : "text-crit"}>{r.spf}</span>
+                  {" · "}
+                  <span className={r.dkim === "PASS" ? "text-ok" : "text-crit"}>{r.dkim}</span>
+                  {" · "}
+                  <span className={r.dmarc === "PASS" ? "text-ok" : "text-crit"}>{r.dmarc}</span>
+                </span>
+              ),
+            },
+            {
+              key: "score",
+              label: "Risk",
+              align: "right",
+              sortValue: (r) => r.risk_score,
+              render: (r) => (
+                <span className={cn("tnum font-mono text-xs font-semibold", r.risk_score >= 80 ? "text-crit" : r.risk_score >= 55 ? "text-warn" : "text-ok")}>
+                  {r.risk_score}%
+                </span>
+              ),
+            },
+          ]}
+          renderDetail={(r) => (
+            <>
+              <div className="rounded-md border border-line bg-canvas/70 px-3 py-2.5">
+                <p className="text-xs font-semibold text-ink">{r.subject}</p>
+                <p className="mt-1 font-mono text-[10.5px] text-muted">From: {r.sender}</p>
+                <p className="font-mono text-[10.5px] text-faint">Reply-To: {r.reply_to}</p>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-center">
+                {[{ k: "SPF", v: r.spf }, { k: "DKIM", v: r.dkim }, { k: "DMARC", v: r.dmarc }].map((a) => (
+                  <div key={a.k} className="rounded-md border border-line bg-canvas/50 px-2 py-1.5">
+                    <p className="text-[9.5px] text-faint">{a.k}</p>
+                    <p className={cn("font-mono text-[11px] font-semibold", a.v === "PASS" ? "text-ok" : "text-crit")}>{a.v}</p>
+                  </div>
+                ))}
+              </div>
+              <div>
+                <p className="text-[10px] uppercase tracking-wider text-faint">Analysis result</p>
+                <p className="mt-1 leading-relaxed text-muted">{r.analysis_result}</p>
+              </div>
+              {r.suspicious_indicators.length > 0 && (
+                <div>
+                  <p className="text-[10px] uppercase tracking-wider text-faint">Suspicious indicators</p>
+                  <ul className="mt-1 space-y-1">
+                    {r.suspicious_indicators.map((ind) => (
+                      <li key={ind} className="rounded border border-line/70 bg-canvas/40 px-2.5 py-1.5 text-[11px] text-muted">
+                        • {ind}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {r.linked_url && (
+                <div className="rounded-md border border-line bg-canvas/50 px-3 py-2">
+                  <p className="text-[10px] text-faint">Extracted link (never opened)</p>
+                  <p className="mt-0.5 break-all font-mono text-[10.5px] text-cyan">{r.linked_url}</p>
+                </div>
+              )}
+            </>
+          )}
+        />
+      ) : (
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-12">
         <div className="space-y-4 xl:col-span-4">
@@ -257,6 +424,7 @@ export function EmailIntelligencePage() {
           </SectionCard>
 
           <SectionCard title="Recent analyses" subtitle="Latest email reports" icon={<FileText className="h-3.5 w-3.5" />} bodyClassName="p-2">
+            {isDemo ? (
             <ul className="space-y-0.5">
               {recentAnalyses.map((r) => (
                 <li key={r.id} className="rounded-lg px-2.5 py-2 transition hover:bg-ink/[0.02]">
@@ -271,11 +439,14 @@ export function EmailIntelligencePage() {
                 </li>
               ))}
             </ul>
+            ) : (
+              <p className="px-3 py-6 text-center text-[11px] text-muted">No live email analyses recorded yet.</p>
+            )}
           </SectionCard>
         </div>
 
         <div className="space-y-4 xl:col-span-8">
-          {!analysis ? (
+          {!activeAnalysis ? (
             <SectionCard title="Email analysis report" subtitle="Submit an email to generate a report" icon={<ShieldAlert className="h-3.5 w-3.5" />}>
               <EmptyState
                 title="No email analysed yet"
@@ -287,22 +458,22 @@ export function EmailIntelligencePage() {
             <>
               <SectionCard
                 title="Final analysis"
-                subtitle={`${analysis.sender_domain ?? "unknown domain"} · ${analysis.classification.replace(/_/g, " ")}`}
+                subtitle={`${activeAnalysis.sender_domain ?? "unknown domain"} · ${activeAnalysis.classification.replace(/_/g, " ")}`}
                 icon={<ShieldAlert className="h-3.5 w-3.5" />}
                 action={<Badge tone={source === "live" ? "ok" : "warn"}>{source === "live" ? "LIVE" : "DEMO"}</Badge>}
               >
                 <div className="grid grid-cols-1 gap-5 md:grid-cols-[auto_1fr]">
                   <div className="flex flex-col items-center border-b border-line/60 pb-4 md:border-r md:border-b-0 md:pr-6 md:pb-0">
-                    <ScoreGauge score={analysis.risk_score} label="Threat score" size={168} />
-                    <Badge tone={classificationTone} className="mt-3">{analysis.classification.replace(/_/g, " ")}</Badge>
+                    <ScoreGauge score={activeAnalysis.risk_score} label="Threat score" size={168} />
+                    <Badge tone={classificationTone} className="mt-3">{activeAnalysis.classification.replace(/_/g, " ")}</Badge>
                   </div>
                   <div className="space-y-3">
                     <div className="rounded-lg border border-line bg-canvas/40 px-3 py-2.5">
                       <p className="text-[10px] font-semibold tracking-wide text-faint uppercase">Recommended action</p>
                       <p className="mt-1 text-[11px] leading-relaxed text-ink">
-                        {analysis.risk_score >= 0.75
+                        {activeAnalysis.risk_score >= 0.75
                           ? "Quarantine this email, block the sender domain at the gateway, and warn recipients. Do not click any links or open attachments."
-                          : analysis.risk_score >= 0.4
+                          : activeAnalysis.risk_score >= 0.4
                             ? "Treat with caution. Verify the sender through an independent channel before acting on the request."
                             : "No strong phishing indicators detected. Continue standard handling."}
                       </p>
@@ -311,10 +482,10 @@ export function EmailIntelligencePage() {
                       <p className="mb-1.5 text-[10px] font-semibold tracking-wide text-faint uppercase">Key evidence</p>
                       <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
                         {[
-                          analysis.lookalike_match.is_lookalike ? `Lookalike domain (${Math.round(analysis.lookalike_match.similarity * 100)}% similar to ${analysis.lookalike_match.matched_trusted})` : "No lookalike domain detected",
-                          `SPF ${analysis.spf_status} · DKIM ${analysis.dkim_status} · DMARC ${analysis.dmarc_status}`,
-                          `${analysis.suspicious_links.length} suspicious link(s) detected`,
-                          `${analysis.content_risk_indicators.length} social-engineering indicator(s)`,
+                          activeAnalysis.lookalike_match.is_lookalike ? `Lookalike domain (${Math.round(activeAnalysis.lookalike_match.similarity * 100)}% similar to ${activeAnalysis.lookalike_match.matched_trusted})` : "No lookalike domain detected",
+                          `SPF ${activeAnalysis.spf_status} · DKIM ${activeAnalysis.dkim_status} · DMARC ${activeAnalysis.dmarc_status}`,
+                          `${activeAnalysis.suspicious_links.length} suspicious link(s) detected`,
+                          `${activeAnalysis.content_risk_indicators.length} social-engineering indicator(s)`,
                         ].map((e) => (
                           <li key={e} className="flex items-start gap-1.5 text-[10.5px] leading-relaxed text-muted">
                             <ShieldAlert className="mt-0.5 h-3 w-3 shrink-0 text-warn" /> {e}
@@ -331,22 +502,22 @@ export function EmailIntelligencePage() {
                   <dl className="space-y-2">
                     <div className="rounded-lg border border-line bg-canvas/40 px-3 py-2">
                       <dt className="text-[9.5px] tracking-wide text-faint uppercase">Display name & address</dt>
-                      <dd className="mt-0.5 break-all font-mono text-[11px] text-ink">{analysis.sender || "Not provided"}</dd>
+                      <dd className="mt-0.5 break-all font-mono text-[11px] text-ink">{activeAnalysis.sender || "Not provided"}</dd>
                     </div>
                     <div className="rounded-lg border border-line bg-canvas/40 px-3 py-2">
                       <dt className="text-[9.5px] tracking-wide text-faint uppercase">Reply-To</dt>
-                      <dd className="mt-0.5 break-all font-mono text-[11px] text-ink">{analysis.reply_to || "Not set"}</dd>
+                      <dd className="mt-0.5 break-all font-mono text-[11px] text-ink">{activeAnalysis.reply_to || "Not set"}</dd>
                     </div>
                     <div
                       className={cn(
                         "rounded-lg border px-3 py-2",
-                        analysis.reply_to && analysis.reply_to !== analysis.sender
+                        activeAnalysis.reply_to && activeAnalysis.reply_to !== activeAnalysis.sender
                           ? "border-warn/30 bg-warn/[0.06]"
                           : "border-ok/25 bg-ok/[0.05]",
                       )}
                     >
                       <p className="flex items-center gap-1.5 text-[11px] font-medium">
-                        {analysis.reply_to && analysis.reply_to !== analysis.sender ? (
+                        {activeAnalysis.reply_to && activeAnalysis.reply_to !== activeAnalysis.sender ? (
                           <>
                             <CircleAlert className="h-3.5 w-3.5 text-warn" />
                             <span className="text-warn">Reply-To mismatch</span>
@@ -369,28 +540,28 @@ export function EmailIntelligencePage() {
                   <div className="rounded-lg border border-line bg-canvas/40 px-3 py-3">
                     <div className="flex items-center justify-between text-[10px]">
                       <span className="text-muted">Similarity score</span>
-                      <span className={cn("tnum font-semibold", analysis.lookalike_match.is_lookalike ? "text-crit" : "text-ok")}>
-                        {Math.round(analysis.lookalike_match.similarity * 100)}%
+                      <span className={cn("tnum font-semibold", activeAnalysis.lookalike_match.is_lookalike ? "text-crit" : "text-ok")}>
+                        {Math.round(activeAnalysis.lookalike_match.similarity * 100)}%
                       </span>
                     </div>
                     <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-ink/[0.05]">
                       <div
-                        className={cn("h-full rounded-full", analysis.lookalike_match.is_lookalike ? "bg-crit" : "bg-ok")}
-                        style={{ width: `${analysis.lookalike_match.similarity * 100}%` }}
+                        className={cn("h-full rounded-full", activeAnalysis.lookalike_match.is_lookalike ? "bg-crit" : "bg-ok")}
+                        style={{ width: `${activeAnalysis.lookalike_match.similarity * 100}%` }}
                       />
                     </div>
                     <p className="mt-2 text-[11px] text-ink">
-                      {analysis.lookalike_match.is_lookalike
-                        ? `Impersonates ${analysis.lookalike_match.matched_trusted}`
+                      {activeAnalysis.lookalike_match.is_lookalike
+                        ? `Impersonates ${activeAnalysis.lookalike_match.matched_trusted}`
                         : "No trusted-domain impersonation detected"}
                     </p>
-                    {analysis.lookalike_match.reason && (
-                      <p className="mt-1 text-[10px] leading-relaxed text-muted">{analysis.lookalike_match.reason}</p>
+                    {activeAnalysis.lookalike_match.reason && (
+                      <p className="mt-1 text-[10px] leading-relaxed text-muted">{activeAnalysis.lookalike_match.reason}</p>
                     )}
                   </div>
                   <div className="mt-2.5 flex flex-wrap gap-1.5">
                     {["Character substitution", "Missing characters", "Extra characters", "Reordered characters", "Unicode confusables"].map((t) => (
-                      <Badge key={t} tone={analysis.lookalike_match.is_lookalike ? "crit" : "muted"}>{t}</Badge>
+                      <Badge key={t} tone={activeAnalysis.lookalike_match.is_lookalike ? "crit" : "muted"}>{t}</Badge>
                     ))}
                   </div>
                   <p className="mt-2.5 text-[10px] leading-relaxed text-faint">
@@ -401,21 +572,21 @@ export function EmailIntelligencePage() {
 
               <SectionCard title="C · Email authentication" subtitle="SPF, DKIM and DMARC results" icon={<BadgeCheck className="h-3.5 w-3.5" />}>
                 <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
-                  <AuthBadge label="SPF" status={analysis.spf_status} explanation="Confirms the sending server is authorised by the domain owner." />
-                  <AuthBadge label="DKIM" status={analysis.dkim_status} explanation="Cryptographic signature proving the message was not altered in transit." />
-                  <AuthBadge label="DMARC" status={analysis.dmarc_status} explanation="Tells receivers what to do when SPF or DKIM fail for the domain." />
+                  <AuthBadge label="SPF" status={activeAnalysis.spf_status} explanation="Confirms the sending server is authorised by the domain owner." />
+                  <AuthBadge label="DKIM" status={activeAnalysis.dkim_status} explanation="Cryptographic signature proving the message was not altered in transit." />
+                  <AuthBadge label="DMARC" status={activeAnalysis.dmarc_status} explanation="Tells receivers what to do when SPF or DKIM fail for the domain." />
                 </div>
               </SectionCard>
 
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <SectionCard title="D · Content analysis" subtitle="Social-engineering indicators" icon={<ShieldAlert className="h-3.5 w-3.5" />}>
                   <ul className="space-y-1.5">
-                    {analysis.content_risk_indicators.map((indicator, i) => (
+                    {activeAnalysis.content_risk_indicators.map((indicator, i) => (
                       <li key={i} className="flex items-start gap-2 rounded-lg border border-warn/20 bg-warn/[0.05] px-3 py-2 text-[11px] leading-relaxed text-muted">
                         <CircleAlert className="mt-0.5 h-3 w-3 shrink-0 text-warn" /> {indicator}
                       </li>
                     ))}
-                    {analysis.content_risk_indicators.length === 0 && (
+                    {activeAnalysis.content_risk_indicators.length === 0 && (
                       <li className="flex items-start gap-2 rounded-lg border border-ok/20 bg-ok/[0.05] px-3 py-2 text-[11px] text-muted">
                         <CircleCheck className="mt-0.5 h-3 w-3 shrink-0 text-ok" /> No social-engineering language detected.
                       </li>
@@ -428,10 +599,10 @@ export function EmailIntelligencePage() {
                 </SectionCard>
 
                 <SectionCard title="Extracted links" subtitle="Passively inspected destinations" icon={<Link2 className="h-3.5 w-3.5" />} bodyClassName="p-2">
-                  {analysis.links.length > 0 ? (
+                  {activeAnalysis.links.length > 0 ? (
                     <ul className="space-y-1">
-                      {analysis.links.map((link) => {
-                        const suspicious = analysis.suspicious_links.includes(link);
+                      {activeAnalysis.links.map((link) => {
+                        const suspicious = activeAnalysis.suspicious_links.includes(link);
                         return (
                           <li
                             key={link}
@@ -460,6 +631,7 @@ export function EmailIntelligencePage() {
           )}
         </div>
       </div>
+      )}
     </div>
   );
 }

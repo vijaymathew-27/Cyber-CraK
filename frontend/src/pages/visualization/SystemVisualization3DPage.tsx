@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
+import { buildAuthHeaders } from "../../services/authApi";
 import { Cpu, Layers, Play, Pause } from "lucide-react";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? import.meta.env.VITE_API_URL ?? "/api/v1";
@@ -30,7 +31,10 @@ export function SystemVisualization3DPage() {
   const [liveStats, setLiveStats] = useState<Record<string, number>>({});
 
   useEffect(() => {
-    fetch(`${API_BASE}/dashboard/overview`)
+    fetch(`${API_BASE}/dashboard/overview`, {
+      credentials: "include",
+      headers: buildAuthHeaders(),
+    })
       .then((r) => (r.ok ? r.json() : {}))
       .then((d) => setLiveStats(d))
       .catch(() => {});

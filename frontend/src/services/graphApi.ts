@@ -1,3 +1,5 @@
+import { buildAuthHeaders } from "./authApi";
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
 export interface GraphAccount {
@@ -37,13 +39,19 @@ export interface GraphCluster {
 }
 
 export async function fetchGraphOverview(): Promise<GraphOverview> {
-  const res = await fetch(`${API_BASE}/graph/overview`);
+  const res = await fetch(`${API_BASE}/graph/overview`, {
+    credentials: "include",
+    headers: buildAuthHeaders(),
+  });
   if (!res.ok) throw new Error(`Failed to load graph overview (${res.status})`);
   return res.json() as Promise<GraphOverview>;
 }
 
 export async function fetchGraphCluster(accountId: string): Promise<GraphCluster> {
-  const res = await fetch(`${API_BASE}/graph/cluster/${encodeURIComponent(accountId)}`);
+  const res = await fetch(`${API_BASE}/graph/cluster/${encodeURIComponent(accountId)}`, {
+    credentials: "include",
+    headers: buildAuthHeaders(),
+  });
   if (!res.ok) throw new Error(`Failed to load cluster for ${accountId}`);
   return res.json() as Promise<GraphCluster>;
 }

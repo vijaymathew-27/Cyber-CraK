@@ -1,4 +1,5 @@
 import { apiRequest } from "./http";
+import { withStreamToken } from "./authApi";
 
 export type EsmDataMode = "LIVE" | "DEMO" | "OFFLINE";
 export type EndpointStatus = "Protected" | "Monitoring" | "Warning" | "Critical" | "Offline";
@@ -232,12 +233,10 @@ export const esmApi = {
     }>("/esm/endpoints", { method: "POST", body: payload }),
 
   deleteEndpoint: (deviceId: string) =>
-    fetch(`${import.meta.env.VITE_API_BASE_URL ?? "/api/v1"}/esm/endpoints/${encodeURIComponent(deviceId)}`, {
-      method: "DELETE",
-    }).then(async (r) => {
-      if (!r.ok) throw new Error(`Failed to remove endpoint (${r.status})`);
-      return r.json();
-    }),
+    apiRequest<{ removed?: boolean; device_id?: string }>(
+      `/esm/endpoints/${encodeURIComponent(deviceId)}`,
+      { method: "DELETE" },
+    ),
 
   events: (mode: EsmDataMode, params: { severity?: string; category?: string; endpoint_id?: string } = {}) => {
     const q = new URLSearchParams({ mode });
@@ -363,13 +362,14 @@ export const esmApi = {
   },
 
   exportTimelineUrl: (mode: EsmDataMode) =>
-    `${import.meta.env.VITE_API_BASE_URL ?? "/api/v1"}/esm/timeline/export?mode=${mode}`,
+    withStreamToken(`${import.meta.env.VITE_API_BASE_URL ?? "/api/v1"}/esm/timeline/export?mode=${mode}`),
 
-  askAssistant: (question: string, mode: EsmDataMode) =>
+  askAssistant: (question: string, mode: EsmDataMode, explanationLevel: "simple" | "technical" = "simple") =>
     apiRequest<{
       mode: EsmDataMode;
       model: string;
       answer: string;
+      explanation_level?: "simple" | "technical";
       evidence_counts: {
         endpoints: number;
         vulnerabilities: number;
@@ -378,5 +378,9 @@ export const esmApi = {
         correlations: number;
       };
       generated_at: string;
-    }>("/esm/assistant", { method: "POST", body: { question, mode }, timeoutMs: 25000 }),
+    }>("/esm/assistant", {
+      method: "POST",
+      body: { question, mode, explanation_level: explanationLevel },
+      timeoutMs: 25000,
+    }),
 };

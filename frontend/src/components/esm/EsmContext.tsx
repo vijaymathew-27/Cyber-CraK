@@ -2,6 +2,9 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 import { Radio, ShieldAlert, WifiOff } from "lucide-react";
 import { cn } from "../../lib/utils";
 import type { EndpointStatus, EsmDataMode, EsmSecurityEvent, RiskCategory } from "../../services/esmApi";
+import { withStreamToken } from "../../services/authApi";
+import { useAuth } from "../auth/AuthContext";
+import { useDataMode } from "../../context/DataModeContext";
 import { Badge, type Tone } from "../ui/Badge";
 
 interface EsmContextValue {
@@ -21,20 +24,22 @@ const EsmContext = createContext<EsmContextValue>({
 const STORAGE_KEY = "cyberkill.esm.mode.v1";
 
 export function EsmProvider({ children }: { children: ReactNode }) {
-  const [mode, setModeState] = useState<EsmDataMode>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === "LIVE" || saved === "DEMO" || saved === "OFFLINE") return saved;
-    } catch {
-      /* ignore storage errors */
-    }
-    return "DEMO";
-  });
-  const [sseStatus, setSseStatus] = useState<"CONNECTED" | "CONNECTING" | "DISCONNECTED">("CONNECTING");
+  const { user, hasModule } = useAuth();
+  const globalDataMode = useDataMode();
+  const [mode, setModeState] = useState<EsmDataMode>(() => globalDataMode.mode);
+  const [sseStatus, setSseStatus] = useState<"CONNECTED" | "CONNECTING" | "DISCONNECTED">("DISCONNECTED");
   const [livePushEvents, setLivePushEvents] = useState<EsmSecurityEvent[]>([]);
+
+  // Follow global DEMO/LIVE mode toggle (preserve explicit OFFLINE snapshot until global changes)
+  useEffect(() => {
+    setModeState(globalDataMode.mode);
+  }, [globalDataMode.mode]);
 
   const setMode = (next: EsmDataMode) => {
     setModeState(next);
+    if (next === "DEMO" || next === "LIVE") {
+      globalDataMode.setMode(next);
+    }
     try {
       localStorage.setItem(STORAGE_KEY, next);
     } catch {
@@ -42,9 +47,16 @@ export function EsmProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const canStream = Boolean(user && hasModule("endpoint_security"));
+
   useEffect(() => {
+    if (!canStream) {
+      setSseStatus("DISCONNECTED");
+      return;
+    }
+    setSseStatus("CONNECTING");
     const base = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
-    const es = new EventSource(`${base}/esm/events/stream`);
+    const es = new EventSource(withStreamToken(`${base}/esm/events/stream`), { withCredentials: true });
     es.addEventListener("connected", () => setSseStatus("CONNECTED"));
     es.addEventListener("esm_event", (evt: MessageEvent) => {
       try {
@@ -56,7 +68,7 @@ export function EsmProvider({ children }: { children: ReactNode }) {
     });
     es.onerror = () => setSseStatus("DISCONNECTED");
     return () => es.close();
-  }, []);
+  }, [canStream, user?.id]);
 
   return (
     <EsmContext.Provider value={{ mode, setMode, sseStatus, livePushEvents }}>

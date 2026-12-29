@@ -3,6 +3,7 @@ import * as maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { Globe, Info, Layers, Radio, RotateCcw, ShieldAlert, X } from "lucide-react";
 import { ThreatEventItem, useEventStream } from "../../hooks/useEventStream";
+import { buildAuthHeaders } from "../../services/authApi";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? import.meta.env.VITE_API_URL ?? "/api/v1";
 const OPENFREEMAP_LIBERTY = "https://tiles.openfreemap.org/styles/liberty";
@@ -53,7 +54,10 @@ export function GlobalIntelligenceMapPage() {
   const fetchGeoJSON = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`${API_BASE}/map/events.geojson?data_state=${dataState}`);
+      const res = await fetch(`${API_BASE}/map/events.geojson?data_state=${dataState}`, {
+        credentials: "include",
+        headers: buildAuthHeaders(),
+      });
       if (res.ok) {
         const data = await res.json();
         setFeatures(data.features || []);

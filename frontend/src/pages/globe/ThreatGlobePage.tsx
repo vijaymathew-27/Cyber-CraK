@@ -31,6 +31,7 @@ import { Button } from "../../components/ui/Button";
 import { PageHeader, SectionCard } from "../../components/ui/Card";
 import { ProgressBar } from "../../components/ui/Feedback";
 import { useToast } from "../../components/ui/Toast";
+import { useDataMode } from "../../context/DataModeContext";
 import {
   globeApi,
   type GeoLookupResult,
@@ -70,10 +71,12 @@ const CATEGORY_LEGEND: Array<{ category: GlobeEventCategory; label: string; shap
 
 export function ThreatGlobePage() {
   const toast = useToast();
+  const { mode: globalMode, setMode: setGlobalMode } = useDataMode();
   const globeRef = useRef<ThreatGlobeHandle | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
 
-  const [mode, setMode] = useState<GlobeMode>("DEMO");
+  const mode: GlobeMode = globalMode;
+  const setMode = useCallback((next: GlobeMode) => setGlobalMode(next), [setGlobalMode]);
   const [category, setCategory] = useState("ALL");
   const [severity, setSeverity] = useState("ALL");
   const [timeRange, setTimeRange] = useState("all");
@@ -139,7 +142,7 @@ export function ThreatGlobePage() {
   // Real-time SSE stream isolated strictly by mode
   useEffect(() => {
     setSseStatus("CONNECTING");
-    const es = new EventSource(globeApi.liveStreamUrl(mode));
+    const es = new EventSource(globeApi.liveStreamUrl(mode), { withCredentials: true });
 
     es.addEventListener("connected", () => {
       setSseStatus("CONNECTED");

@@ -1,3 +1,5 @@
+import { buildAuthHeaders } from "./authApi";
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
 export class ApiError extends Error {
@@ -11,16 +13,17 @@ export class ApiError extends Error {
 
 export async function apiRequest<T>(
   path: string,
-  options: { method?: "GET" | "POST" | "PATCH"; body?: unknown; timeoutMs?: number } = {},
+  options: { method?: "GET" | "POST" | "PATCH" | "PUT" | "DELETE"; body?: unknown; timeoutMs?: number } = {},
 ): Promise<T> {
-  const { method = "GET", body, timeoutMs = 7000 } = options;
+  const { method = "GET", body, timeoutMs = 10000 } = options;
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(`${API_BASE}${path}`, {
       method,
-      headers: body ? { "Content-Type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      credentials: "include",
+      headers: buildAuthHeaders(body !== undefined ? { "Content-Type": "application/json" } : undefined),
+      body: body !== undefined ? JSON.stringify(body) : undefined,
       signal: controller.signal,
     });
     if (!response.ok) {
@@ -36,10 +39,10 @@ export async function apiRequest<T>(
     return (await response.json()) as T;
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
-      throw new ApiError("The intelligence service timed out. Showing demo output instead.");
+      throw new ApiError("The intelligence service timed out. Please try again.");
     }
     if (error instanceof TypeError) {
-      throw new ApiError("Intelligence service unreachable. Showing demo output instead.");
+      throw new ApiError("Intelligence service unreachable. Check your connection and try again.");
     }
     throw error;
   } finally {

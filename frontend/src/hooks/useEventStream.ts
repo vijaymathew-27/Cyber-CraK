@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { withStreamToken } from "../services/authApi";
 
 export interface ThreatEventItem {
   id: number;
@@ -33,7 +34,7 @@ export function useEventStream(onEvent?: (ev: ThreatEventItem) => void) {
   const [liveEvents, setLiveEvents] = useState<ThreatEventItem[]>([]);
 
   useEffect(() => {
-    const es = new EventSource(`${API_BASE}/events/stream`);
+    const es = new EventSource(withStreamToken(`${API_BASE}/events/stream`), { withCredentials: true });
 
     es.addEventListener("connected", () => {
       setStatus("CONNECTED");

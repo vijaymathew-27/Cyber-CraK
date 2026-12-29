@@ -1,3 +1,5 @@
+import { buildAuthHeaders } from "./authApi";
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
 export interface EmailAnalysisResult {
@@ -32,9 +34,13 @@ export async function analyzeEmail(payload: {
 }): Promise<EmailAnalysisResult> {
   const res = await fetch(`${API_BASE}/email/analyze`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    headers: buildAuthHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(payload),
   });
-  if (!res.ok) throw new Error(`Email analysis failed (${res.status})`);
+  if (!res.ok) {
+    const d = await res.json().catch(() => ({}));
+    throw new Error(d?.detail || `Email analysis failed (${res.status})`);
+  }
   return res.json() as Promise<EmailAnalysisResult>;
 }

@@ -3,6 +3,7 @@ import type {
   PaymentAssessResponse,
   PaymentTransactionRecord,
 } from "../types/payment";
+import { buildAuthHeaders } from "./authApi";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
@@ -11,7 +12,8 @@ export async function assessPayment(
 ): Promise<PaymentAssessResponse> {
   const res = await fetch(`${API_BASE}/payment/assess`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    headers: buildAuthHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -25,7 +27,8 @@ export async function simulatePayment(
 ): Promise<PaymentTransactionRecord> {
   const res = await fetch(`${API_BASE}/payment/simulate`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    headers: buildAuthHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
@@ -37,7 +40,10 @@ export async function simulatePayment(
 export async function fetchPaymentHistory(
   limit = 20
 ): Promise<PaymentTransactionRecord[]> {
-  const res = await fetch(`${API_BASE}/payment/history?limit=${limit}`);
+  const res = await fetch(`${API_BASE}/payment/history?limit=${limit}`, {
+    credentials: "include",
+    headers: buildAuthHeaders(),
+  });
   if (!res.ok) {
     throw new Error(`Failed to fetch payment history (${res.status})`);
   }

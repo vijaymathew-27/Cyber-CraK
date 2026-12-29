@@ -14,6 +14,7 @@ import {
   Shield,
 } from "lucide-react";
 import { useEventStream } from "../../hooks/useEventStream";
+import { buildAuthHeaders } from "../../services/authApi";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? import.meta.env.VITE_API_URL ?? "/api/v1";
 
@@ -135,7 +136,10 @@ export function HowCyberKillWorksPage() {
   const currentStage = STAGES[currentStageIdx];
 
   useEffect(() => {
-    fetch(`${API_BASE}/dashboard/overview`)
+    fetch(`${API_BASE}/dashboard/overview`, {
+      credentials: "include",
+      headers: buildAuthHeaders(),
+    })
       .then((r) => (r.ok ? r.json() : {}))
       .then((d) => setLiveOverview(d))
       .catch(() => {});

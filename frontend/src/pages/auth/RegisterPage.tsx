@@ -1,120 +1,187 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import { CheckCircle2, Shield } from "lucide-react";
-
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? import.meta.env.VITE_API_URL ?? "/api/v1";
+import { Link, useNavigate } from "react-router-dom";
+import { AlertCircle, ArrowLeft, Eye, EyeOff, Loader2, ShieldCheck, UserPlus } from "lucide-react";
+import { useAuth } from "../../components/auth/AuthContext";
+import { CyberTerminalBackdrop } from "../../components/motion/CyberTerminalBackdrop";
+import { CyberKillHudEmblem } from "../../components/motion/CyberKillHudEmblem";
 
 export function RegisterPage() {
+  const { register } = useAuth();
+  const navigate = useNavigate();
+
   const [fullName, setFullName] = useState("");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [accepted, setAccepted] = useState(false);
+  const [confirm, setConfirm] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    if (password.length < 8) {
-      setError("Password must be at least 8 characters.");
+    if (fullName.trim().length < 2) {
+      setError("Please enter your full name.");
       return;
     }
-    if (password !== confirmPassword) {
+    if (!/^[a-zA-Z0-9._-]{3,32}$/.test(username.trim())) {
+      setError("Username must be 3–32 characters (letters, numbers, dot, underscore, hyphen).");
+      return;
+    }
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters long.");
+      return;
+    }
+    if (password !== confirm) {
       setError("Passwords do not match.");
       return;
     }
-    if (!accepted) {
-      setError("You must accept the Terms of Service and Privacy Policy.");
-      return;
-    }
-
-    setLoading(true);
+    setSubmitting(true);
     try {
-      const res = await fetch(`${API_BASE}/auth/register`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          full_name: fullName.trim(),
-          username: username.trim(),
-          email: email.trim(),
-          password,
-        }),
+      await register({
+        full_name: fullName.trim(),
+        username: username.trim().toLowerCase(),
+        email: email.trim().toLowerCase(),
+        password,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.detail || "Registration failed");
-        return;
-      }
-      setSuccess(true);
-    } catch {
-      setError("Unable to reach registration server.");
+      navigate("/no-access", { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not create account.");
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#040814] px-4 py-10 text-ink">
-      <div className="w-full max-w-md rounded-2xl border border-line bg-[#070f22]/90 p-8 shadow-2xl backdrop-blur-md">
-        <div className="flex items-center gap-2.5">
-          <Shield className="h-5 w-5 text-cyan" />
-          <span className="text-sm font-bold tracking-widest text-ink">CYBERKILL</span>
+    <div className="relative flex min-h-dvh flex-col items-center justify-center overflow-hidden bg-[#03060d] px-4 py-10">
+      <CyberTerminalBackdrop />
+      <div
+        className="pointer-events-none fixed inset-0 z-[1] flex items-center justify-center overflow-hidden"
+        aria-hidden="true"
+      >
+        <CyberKillHudEmblem mode="idle" size={620} className="scale-[0.72] opacity-55 sm:scale-95" />
+      </div>
+
+      <div className="relative z-10 w-full max-w-[430px]">
+        <div className="mb-5 flex flex-col items-center text-center">
+          <div className="relative grid h-12 w-12 place-items-center rounded-xl border border-cyan/40 bg-[#081326]/90 text-cyan">
+            <ShieldCheck className="h-6 w-6" />
+          </div>
+          <h1 className="mt-3 text-xl font-semibold tracking-[0.12em] text-ink">CYBERKILL</h1>
+          <p className="mt-1 font-mono text-[10.5px] tracking-[0.18em] text-cyan/80">
+            CREATE ACCOUNT
+          </p>
+          <p className="mt-1.5 text-xs text-muted">
+            New accounts start as Standard User until an administrator assigns modules.
+          </p>
         </div>
 
-        <h1 className="mt-4 text-xl font-bold text-ink">CREATE YOUR CYBERKILL ACCOUNT</h1>
-        <p className="mt-1 text-xs text-muted">Register an analyst account with email verification.</p>
+        <div className="relative overflow-hidden rounded-xl border border-[#1d324c] bg-[#070f1d]/90 p-6 shadow-2xl">
+          <span className="pointer-events-none absolute top-0 left-0 h-3 w-3 border-t border-l border-cyan/55" />
+          <span className="pointer-events-none absolute top-0 right-0 h-3 w-3 border-t border-r border-cyan/55" />
+          <span className="pointer-events-none absolute bottom-0 left-0 h-3 w-3 border-b border-l border-cyan/55" />
+          <span className="pointer-events-none absolute right-0 bottom-0 h-3 w-3 border-r border-b border-cyan/55" />
 
-        {success ? (
-          <div className="mt-6 space-y-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-xs text-emerald-300">
-            <div className="flex items-center gap-2 font-semibold">
-              <CheckCircle2 className="h-4 w-4" />
-              ACCOUNT CREATED SUCCESSFULLY. PLEASE VERIFY YOUR EMAIL.
+          {error && (
+            <div role="alert" className="mb-4 flex items-start gap-2 rounded-lg border border-crit/35 bg-crit/10 px-3 py-2 text-xs text-crit">
+              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>{error}</span>
             </div>
-            <Link to="/login" className="inline-block rounded-lg bg-cyan px-4 py-2 font-semibold text-slate-950">
-              Proceed to Sign In
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            <div>
+              <label className="mb-1 block text-xs font-medium text-ink">Full Name</label>
+              <input
+                required
+                value={fullName}
+                onChange={(e) => setFullName(e.target.value)}
+                placeholder="Jordan Taylor"
+                className="ck-terminal-input w-full rounded-lg border border-line bg-[#040a14]/90 px-3 py-2 text-sm text-ink placeholder:text-faint focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-ink">Username</label>
+              <input
+                required
+                autoComplete="username"
+                value={username}
+                onChange={(e) => setUsername(e.target.value)}
+                placeholder="jordan.taylor"
+                className="ck-terminal-input w-full rounded-lg border border-line bg-[#040a14]/90 px-3 py-2 text-sm text-ink placeholder:text-faint focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-ink">Email Address</label>
+              <input
+                required
+                type="email"
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="jordan@organization.com"
+                className="ck-terminal-input w-full rounded-lg border border-line bg-[#040a14]/90 px-3 py-2 text-sm text-ink placeholder:text-faint focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-ink">
+                Password (8+ characters)
+              </label>
+              <div className="relative">
+                <input
+                  required
+                  type={showPassword ? "text" : "password"}
+                  autoComplete="new-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Create a strong password"
+                  className="ck-terminal-input w-full rounded-lg border border-line bg-[#040a14]/90 px-3 py-2 pr-10 text-sm text-ink placeholder:text-faint focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute inset-y-0 right-0 flex cursor-pointer items-center px-3 text-faint transition hover:text-cyan"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-xs font-medium text-ink">Confirm Password</label>
+              <input
+                required
+                type={showPassword ? "text" : "password"}
+                autoComplete="new-password"
+                value={confirm}
+                onChange={(e) => setConfirm(e.target.value)}
+                placeholder="Repeat your password"
+                className="ck-terminal-input w-full rounded-lg border border-line bg-[#040a14]/90 px-3 py-2 text-sm text-ink placeholder:text-faint focus:outline-none"
+              />
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting}
+              className="ck-press mt-2 flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-cyan/55 bg-cyan/15 px-4 py-2.5 font-mono text-xs font-semibold tracking-[0.12em] text-cyan hover:border-cyan hover:bg-cyan/22 disabled:opacity-60"
+            >
+              {submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <UserPlus className="h-3.5 w-3.5" />}
+              {submitting ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}
+            </button>
+          </form>
+
+          <div className="mt-5 border-t border-line/70 pt-4 text-center text-xs text-muted">
+            <Link to="/login" className="inline-flex items-center gap-1 font-medium text-cyan/90 hover:text-cyan hover:underline">
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to Sign In
             </Link>
           </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="mt-5 space-y-3.5 text-xs">
-            {error && (
-              <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 p-3 text-rose-300">{error}</div>
-            )}
-            <div>
-              <label className="block text-muted">Full Name</label>
-              <input value={fullName} onChange={(e) => setFullName(e.target.value)} required className="mt-1 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-ink" />
-            </div>
-            <div>
-              <label className="block text-muted">Username</label>
-              <input value={username} onChange={(e) => setUsername(e.target.value)} required minLength={3} className="mt-1 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-ink" />
-            </div>
-            <div>
-              <label className="block text-muted">Email Address</label>
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required className="mt-1 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-ink" />
-            </div>
-            <div>
-              <label className="block text-muted">Password</label>
-              <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} className="mt-1 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-ink" />
-            </div>
-            <div>
-              <label className="block text-muted">Confirm Password</label>
-              <input type="password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} required className="mt-1 w-full rounded-lg border border-line bg-canvas px-3 py-2 text-ink" />
-            </div>
-            <label className="flex items-start gap-2 text-muted">
-              <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5" />
-              <span>I accept the CyberKill Terms of Service and Privacy Policy.</span>
-            </label>
-            <button type="submit" disabled={loading} className="w-full rounded-lg bg-cyan px-4 py-2.5 font-semibold text-slate-950 hover:bg-cyan/90 disabled:opacity-50">
-              {loading ? "Creating Account..." : "CREATE ACCOUNT"}
-            </button>
-            <p className="text-center text-muted">
-              Already have an account? <Link to="/login" className="text-cyan hover:underline">Sign In</Link>
-            </p>
-          </form>
-        )}
+        </div>
       </div>
     </div>
   );

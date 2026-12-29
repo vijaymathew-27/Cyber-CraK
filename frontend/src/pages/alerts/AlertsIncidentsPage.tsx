@@ -1,299 +1,428 @@
-import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import {
-  AlertTriangle,
-  ArrowUpRight,
-  BellRing,
-  CheckCheck,
-  CircleCheckBig,
-  Clock3,
-  FilterX,
-  ShieldAlert,
-  Siren,
-} from "lucide-react";
-import { PageHeader, SectionCard } from "../../components/ui/Card";
+import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2, Download, RefreshCw, ShieldAlert, Siren, X } from "lucide-react";
+import { useDataMode } from "../../context/DataModeContext";
+import { DEMO_INCIDENTS, type DemoIncidentRecord } from "../../data/demoEnvironment";
+import { apiRequest } from "../../services/http";
+import { InfoTip } from "../../components/ui/InfoTip";
 import { Button } from "../../components/ui/Button";
-import { Badge, RiskBadge, StatusBadge } from "../../components/ui/Badge";
-import { DemoNotice } from "../../components/ui/DemoNotice";
-import { SearchInput, Select } from "../../components/ui/Field";
-import { DataTable, type Column } from "../../components/ui/DataTable";
-import { ConfirmDialog } from "../../components/ui/Overlay";
+import { useAuth } from "../../components/auth/AuthContext";
 import { useToast } from "../../components/ui/Toast";
-import { alerts } from "../../data/demo";
-import type { AlertRow, IncidentStatus, RiskLevel, ThreatCategory } from "../../types/domain";
-import { relativeTime } from "../../lib/utils";
 
-const riskOptions: (RiskLevel | "ALL")[] = ["ALL", "CRITICAL", "HIGH", "MODERATE", "LOW"];
-const statusOptions: (IncidentStatus | "ALL")[] = ["ALL", "New", "Investigating", "Escalated", "Resolved", "False Positive"];
-const categoryOptions: (ThreatCategory | "ALL")[] = [
-  "ALL",
-  "Caller",
-  "Email",
-  "Website",
-  "IP / Infrastructure",
-  "Device",
-  "Payment",
-  "Behavioural",
-];
+interface LiveIncident {
+  id: string;
+  risk_level: string;
+  risk_score: number;
+  status: string;
+  summary: string;
+  notes?: string[];
+  created_at: string;
+}
+
+const SEV_COLOR: Record<string, string> = {
+  CRITICAL: "text-crit",
+  HIGH: "text-orange-400",
+  MEDIUM: "text-warn",
+  MODERATE: "text-warn",
+  LOW: "text-ok",
+};
 
 export function AlertsIncidentsPage() {
+  const { isDemo } = useDataMode();
+  const { isReadOnly } = useAuth();
   const toast = useToast();
-  const navigate = useNavigate();
+
+  const [demoItems, setDemoItems] = useState<DemoIncidentRecord[]>(DEMO_INCIDENTS);
+  const [liveIncidents, setLiveIncidents] = useState<LiveIncident[]>([]);
+  const [loading, setLoading] = useState(false);
+
   const [search, setSearch] = useState("");
-  const [risk, setRisk] = useState<RiskLevel | "ALL">("ALL");
-  const [status, setStatus] = useState<IncidentStatus | "ALL">("ALL");
-  const [category, setCategory] = useState<ThreatCategory | "ALL">("ALL");
-  const [statusOverrides, setStatusOverrides] = useState<Record<string, IncidentStatus>>({});
-  const [selected, setSelected] = useState<string[]>([]);
-  const [confirmResolve, setConfirmResolve] = useState(false);
+  const [severityFilter, setSeverityFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [sortBy, setSortBy] = useState<"date" | "severity">("date");
+  const [selectedDemo, setSelectedDemo] = useState<DemoIncidentRecord | null>(DEMO_INCIDENTS[0]);
+  const [newNote, setNewNote] = useState("");
 
-  const statusOf = (a: AlertRow) => statusOverrides[a.id] ?? a.status;
+  const loadLive = async () => {
+    setLoading(true);
+    try {
+      const data = await apiRequest<LiveIncident[]>("/intelligence/incidents");
+      setLiveIncidents(Array.isArray(data) ? data : []);
+    } catch (err) {
+      toast.error("Could not load live incidents", err instanceof Error ? err.message : undefined);
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  const filtered = useMemo(() => {
+  useEffect(() => {
+    if (!isDemo) loadLive();
+  }, [isDemo]);
+
+  const severityRank: Record<string, number> = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, MODERATE: 2, LOW: 1 };
+
+  const filteredDemo = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return alerts.filter((a) => {
-      if (risk !== "ALL" && a.riskLevel !== risk) return false;
-      if (status !== "ALL" && statusOf(a) !== status) return false;
-      if (category !== "ALL" && a.category !== category) return false;
+    return [...demoItems]
+      .filter((i) => {
+        if (severityFilter !== "ALL" && i.severity !== severityFilter) return false;
+        if (statusFilter !== "ALL" && i.status !== statusFilter) return false;
+        if (!q) return true;
+        return `${i.id} ${i.title} ${i.event_source} ${i.summary}`.toLowerCase().includes(q);
+      })
+      .sort((a, b) =>
+        sortBy === "severity"
+          ? (severityRank[b.severity] ?? 0) - (severityRank[a.severity] ?? 0)
+          : b.detected_at.localeCompare(a.detected_at),
+      );
+  }, [demoItems, search, severityFilter, statusFilter, sortBy]);
+
+  const filteredLive = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return liveIncidents.filter((i) => {
+      if (severityFilter !== "ALL" && i.risk_level.toUpperCase() !== severityFilter) return false;
+      if (statusFilter !== "ALL" && i.status.toUpperCase() !== statusFilter) return false;
       if (!q) return true;
-      return [a.id, a.entity, a.detail, a.incidentId, a.analyst].join(" ").toLowerCase().includes(q);
+      return `${i.id} ${i.summary} ${i.status}`.toLowerCase().includes(q);
     });
-  }, [search, risk, status, category, statusOverrides]);
+  }, [liveIncidents, search, severityFilter, statusFilter]);
 
-  const visibleIds = filtered.map((a) => a.id);
-  const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selected.includes(id));
+  const updateDemoStatus = (id: string, status: DemoIncidentRecord["status"]) => {
+    setDemoItems((prev) => prev.map((i) => (i.id === id ? { ...i, status } : i)));
+    setSelectedDemo((prev) => (prev && prev.id === id ? { ...prev, status } : prev));
+    toast.success("Demo incident updated", `${id} set to ${status} (synthetic session only).`);
+  };
 
-  const toggleAll = () => {
-    setSelected((prev) =>
-      allSelected ? prev.filter((id) => !visibleIds.includes(id)) : Array.from(new Set([...prev, ...visibleIds])),
+  const addDemoNote = () => {
+    if (!selectedDemo || !newNote.trim()) return;
+    const note = newNote.trim();
+    setDemoItems((prev) =>
+      prev.map((i) => (i.id === selectedDemo.id ? { ...i, notes: [...i.notes, note] } : i)),
     );
+    setSelectedDemo((prev) => (prev ? { ...prev, notes: [...prev.notes, note] } : prev));
+    setNewNote("");
   };
 
-  const toggle = (id: string) => {
-    setSelected((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  };
-
-  const acknowledge = () => {
-    if (!selected.length) return;
-    setStatusOverrides((prev) => {
-      const next = { ...prev };
-      selected.forEach((id) => {
-        const a = alerts.find((x) => x.id === id);
-        if (a && (prev[a.id] ?? a.status) === "New") next[a.id] = "Investigating";
+  const updateLiveStatus = async (id: string, status: string) => {
+    try {
+      await apiRequest(`/intelligence/report/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        body: { status, note: `Status updated to ${status}` },
       });
-      return next;
-    });
-    toast.success(`${selected.length} alert${selected.length > 1 ? "s" : ""} acknowledged`, "Moved to investigating.");
-    setSelected([]);
+      toast.success("Incident updated", `${id} marked ${status}.`);
+      await loadLive();
+    } catch (err) {
+      toast.error("Update failed", err instanceof Error ? err.message : undefined);
+    }
   };
 
-  const resolve = () => {
-    setStatusOverrides((prev) => {
-      const next = { ...prev };
-      selected.forEach((id) => {
-        next[id] = "Resolved";
-      });
-      return next;
-    });
-    toast.success(`${selected.length} alert${selected.length > 1 ? "s" : ""} resolved`, "Closure recorded with analyst attribution.");
-    setSelected([]);
+  const exportCsv = () => {
+    const rows = isDemo
+      ? [
+          ["ID", "Title", "Source", "Severity", "Status", "Detected"],
+          ...filteredDemo.map((i) => [i.id, `"${i.title}"`, `"${i.event_source}"`, i.severity, i.status, i.detected_at]),
+        ]
+      : [
+          ["ID", "Severity", "Status", "Summary", "Created"],
+          ...filteredLive.map((i) => [i.id, i.risk_level, i.status, `"${i.summary}"`, i.created_at]),
+        ];
+    const blob = new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `cyberkill-${isDemo ? "demo" : "live"}-incidents.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
-
-  const resetFilters = () => {
-    setSearch("");
-    setRisk("ALL");
-    setStatus("ALL");
-    setCategory("ALL");
-    toast.info("Filters cleared");
-  };
-
-  const openCases = alerts.filter((a) => {
-    const s = statusOf(a);
-    return s === "New" || s === "Investigating" || s === "Escalated";
-  }).length;
-  const critical = alerts.filter((a) => a.riskLevel === "CRITICAL" && statusOf(a) !== "Resolved").length;
-  const escalated = alerts.filter((a) => statusOf(a) === "Escalated").length;
-
-  const columns: Column<AlertRow>[] = [
-    {
-      key: "select",
-      header: "",
-      className: "w-8",
-      render: (a) => (
-        <input
-          type="checkbox"
-          checked={selected.includes(a.id)}
-          onChange={() => toggle(a.id)}
-          onClick={(e) => e.stopPropagation()}
-          aria-label={`Select alert ${a.id}`}
-          className="h-3.5 w-3.5 cursor-pointer accent-cyan"
-        />
-      ),
-    },
-    {
-      key: "risk",
-      header: "Risk",
-      sortable: true,
-      render: (a) => <RiskBadge level={a.riskLevel} score={a.riskScore} />,
-    },
-    {
-      key: "alert",
-      header: "Alert",
-      render: (a) => (
-        <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-[10px] text-faint">{a.id}</span>
-            <Badge tone="neutral">{a.category}</Badge>
-          </div>
-          <p className="mt-0.5 max-w-xs truncate text-xs font-medium text-ink" title={a.detail}>{a.detail}</p>
-        </div>
-      ),
-    },
-    {
-      key: "entity",
-      header: "Entity",
-      render: (a) => <span className="font-mono text-[10.5px] text-muted">{a.entity}</span>,
-    },
-    {
-      key: "detected",
-      header: "Detected",
-      sortable: true,
-      render: (a) => <span className="whitespace-nowrap text-[10.5px] text-muted">{relativeTime(a.detectedAt)}</span>,
-    },
-    {
-      key: "status",
-      header: "Status",
-      render: (a) => <StatusBadge status={statusOf(a)} />,
-    },
-    {
-      key: "analyst",
-      header: "Analyst",
-      className: "hidden lg:table-cell",
-      render: (a) => <span className="whitespace-nowrap text-[10.5px] text-muted">{a.analyst}</span>,
-    },
-    {
-      key: "actions",
-      header: "",
-      align: "right",
-      render: (a) => (
-        <Link
-          to={`/investigations?incident=${a.incidentId}`}
-          onClick={(e) => e.stopPropagation()}
-          className="inline-flex items-center gap-1 whitespace-nowrap text-[10px] text-cyan hover:underline"
-        >
-          Open case <ArrowUpRight className="h-3 w-3" />
-        </Link>
-      ),
-    },
-  ];
 
   return (
     <div className="space-y-5">
-      <PageHeader
-        eyebrow="Investigation · Alert triage"
-        title="Alerts & Incidents"
-        subtitle="Triage, acknowledge and resolve correlated alerts across every CyberKill intelligence module."
-        meta={
-          <>
-            <Badge tone="warn" dot>{openCases} open</Badge>
-            <DemoNotice compact />
-          </>
-        }
-        actions={
-          <>
-            <Button variant="secondary" onClick={acknowledge} disabled={!selected.length}>
-              <CheckCheck className="h-3.5 w-3.5" /> Acknowledge
-            </Button>
-            <Button variant="primary" onClick={() => setConfirmResolve(true)} disabled={!selected.length}>
-              <CircleCheckBig className="h-3.5 w-3.5" /> Resolve
-            </Button>
-          </>
-        }
-      />
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-5">
+        <div>
+          <h1 className="flex items-center gap-2 text-xl font-semibold tracking-tight text-ink">
+            <Siren className="h-5 w-5 text-cyan" />
+            Incident Management
+            <InfoTip text="Provides a place to investigate and track security problems with evidence, timelines, notes, and recommended response steps." />
+          </h1>
+          <p className="mt-1 text-xs text-muted">
+            Provides a place to investigate and track security problems from detection through resolution.
+          </p>
+        </div>
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {[
-          { label: "Open alerts", value: openCases, icon: BellRing, tone: "text-cyan" },
-          { label: "Critical unresolved", value: critical, icon: Siren, tone: "text-crit" },
-          { label: "Escalated cases", value: escalated, icon: ShieldAlert, tone: "text-warn" },
-          { label: "Median triage", value: "4m 12s", icon: Clock3, tone: "text-ok" },
-        ].map((s) => {
-          const Icon = s.icon;
-          return (
-            <div key={s.label} className="glass-stat flex items-center gap-3 rounded-xl px-4 py-3">
-              <span className="grid h-8 w-8 place-items-center rounded-lg border border-line bg-raised">
-                <Icon className={`h-4 w-4 ${s.tone}`} />
-              </span>
-              <div>
-                <p className="text-[10px] tracking-wide text-faint uppercase">{s.label}</p>
-                <p className="tnum text-base font-semibold text-ink">{s.value}</p>
-              </div>
-            </div>
-          );
-        })}
+        <div className="flex items-center gap-2">
+          <Button variant="secondary" size="sm" onClick={exportCsv}>
+            <Download className="h-3.5 w-3.5" />
+            Export CSV
+          </Button>
+          {!isDemo && (
+            <Button variant="ghost" size="sm" onClick={loadLive} disabled={loading}>
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+              Refresh
+            </Button>
+          )}
+        </div>
       </div>
 
-      <SectionCard
-        title="Alert queue"
-        subtitle={`${filtered.length} visible · ${selected.length} selected`}
-        icon={<AlertTriangle className="h-3.5 w-3.5" />}
-        action={
-          <Button variant="ghost" size="sm" onClick={resetFilters}>
-            <FilterX className="h-3.5 w-3.5" /> Reset filters
-          </Button>
-        }
-        bodyClassName="space-y-3"
-      >
-        <div className="grid grid-cols-1 gap-2 md:grid-cols-[1fr_150px_160px_170px]">
-          <SearchInput value={search} onChange={setSearch} placeholder="Search alert ID, entity or detail…" ariaLabel="Search alerts" />
-          <Select aria-label="Filter by risk" value={risk} onChange={(e) => setRisk(e.target.value as RiskLevel | "ALL")}>
-            {riskOptions.map((r) => (
-              <option key={r} value={r}>{r === "ALL" ? "All risk" : r}</option>
-            ))}
-          </Select>
-          <Select aria-label="Filter by status" value={status} onChange={(e) => setStatus(e.target.value as IncidentStatus | "ALL")}>
-            {statusOptions.map((s) => (
-              <option key={s} value={s}>{s === "ALL" ? "All statuses" : s}</option>
-            ))}
-          </Select>
-          <Select aria-label="Filter by category" value={category} onChange={(e) => setCategory(e.target.value as ThreatCategory | "ALL")}>
-            {categoryOptions.map((c) => (
-              <option key={c} value={c}>{c === "ALL" ? "All categories" : c}</option>
-            ))}
-          </Select>
-        </div>
-
-        <div className="flex items-center gap-2 border-y border-line py-2">
-          <input
-            type="checkbox"
-            checked={allSelected}
-            onChange={toggleAll}
-            aria-label="Select all visible alerts"
-            className="h-3.5 w-3.5 cursor-pointer accent-cyan"
-          />
-          <span className="text-[10px] text-faint">
-            {allSelected ? "Deselect all visible" : "Select all visible"}
-          </span>
-        </div>
-
-        <DataTable
-          columns={columns}
-          rows={filtered}
-          dense
-          onRowClick={(a) => navigate(`/investigations?incident=${a.incidentId}`)}
-          emptyTitle="No alerts match these filters"
-          emptyDescription="Clear the filters or search for a different entity."
+      {/* Filters */}
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search incident ID, title, or source…"
+          className="min-w-[220px] flex-1 rounded-md border border-line bg-surface px-3 py-2 text-xs text-ink placeholder:text-faint focus:border-cyan focus:outline-none"
         />
-      </SectionCard>
+        <select
+          value={severityFilter}
+          onChange={(e) => setSeverityFilter(e.target.value)}
+          className="rounded-md border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-cyan focus:outline-none"
+        >
+          <option value="ALL">All severities</option>
+          <option value="CRITICAL">Critical</option>
+          <option value="HIGH">High</option>
+          <option value="MEDIUM">Medium</option>
+          <option value="LOW">Low</option>
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value)}
+          className="rounded-md border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-cyan focus:outline-none"
+        >
+          <option value="ALL">All statuses</option>
+          <option value="OPEN">Open</option>
+          <option value="INVESTIGATING">Investigating</option>
+          <option value="CONTAINED">Contained</option>
+          <option value="RESOLVED">Resolved</option>
+        </select>
+        {isDemo && (
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as "date" | "severity")}
+            className="rounded-md border border-line bg-surface px-3 py-2 text-xs text-ink focus:border-cyan focus:outline-none"
+          >
+            <option value="date">Sort: Most recent</option>
+            <option value="severity">Sort: Highest severity</option>
+          </select>
+        )}
+      </div>
 
-      <ConfirmDialog
-        open={confirmResolve}
-        onClose={() => setConfirmResolve(false)}
-        onConfirm={resolve}
-        title={`Resolve ${selected.length} alert${selected.length > 1 ? "s" : ""}?`}
-        description="Resolved alerts leave the active triage queue and remain available in the investigation record. This demo change is stored locally."
-        confirmLabel="Resolve alerts"
-      />
+      {isDemo ? (
+        <div className="grid gap-4 lg:grid-cols-12">
+          {/* Table */}
+          <div className="overflow-hidden rounded-lg border border-line bg-panel lg:col-span-7">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-line bg-surface text-[10.5px] font-medium uppercase tracking-wider text-faint">
+                  <tr>
+                    <th className="px-4 py-3">Incident</th>
+                    <th className="px-3 py-3">Source</th>
+                    <th className="px-3 py-3">Severity</th>
+                    <th className="px-3 py-3">Status</th>
+                    <th className="px-4 py-3 text-right">Detected</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {filteredDemo.map((inc) => {
+                    const active = selectedDemo?.id === inc.id;
+                    return (
+                      <tr
+                        key={inc.id}
+                        onClick={() => setSelectedDemo(inc)}
+                        className={`cursor-pointer transition ${
+                          active ? "bg-raised" : "hover:bg-ink/[0.02]"
+                        }`}
+                      >
+                        <td className="px-4 py-3">
+                          <div className="font-mono text-[10.5px] text-faint">{inc.id}</div>
+                          <div className="font-medium text-ink">{inc.title}</div>
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 text-muted">{inc.event_source}</td>
+                        <td className={`whitespace-nowrap px-3 py-3 font-medium ${SEV_COLOR[inc.severity]}`}>
+                          {inc.severity}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-3 text-muted">{inc.status}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right text-faint tnum">
+                          {new Date(inc.detected_at).toLocaleDateString()}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Investigation Detail Panel */}
+          <div className="rounded-lg border border-line bg-panel p-5 lg:col-span-5">
+            {selectedDemo ? (
+              <div className="space-y-4">
+                <div className="flex items-start justify-between gap-2 border-b border-line pb-3">
+                  <div>
+                    <div className="flex items-center gap-2 text-[11px]">
+                      <span className="font-mono text-faint">{selectedDemo.id}</span>
+                      <span className={`font-medium ${SEV_COLOR[selectedDemo.severity]}`}>
+                        {selectedDemo.severity}
+                      </span>
+                      <span className="text-muted">· {selectedDemo.status}</span>
+                    </div>
+                    <h2 className="mt-1 text-base font-semibold text-ink">{selectedDemo.title}</h2>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDemo(null)}
+                    aria-label="Close detail panel"
+                    className="cursor-pointer rounded p-1 text-faint hover:text-ink"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <p className="text-xs leading-relaxed text-muted">{selectedDemo.summary}</p>
+
+                {!isReadOnly && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {(["OPEN", "INVESTIGATING", "CONTAINED", "RESOLVED"] as const).map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => updateDemoStatus(selectedDemo.id, st)}
+                        className={`cursor-pointer rounded border px-2.5 py-1 text-[11px] font-medium transition ${
+                          selectedDemo.status === st
+                            ? "border-cyan/50 bg-cyan/15 text-cyan"
+                            : "border-line bg-surface text-muted hover:text-ink"
+                        }`}
+                      >
+                        {st}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                <div>
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-faint">
+                    Associated Indicators
+                  </h3>
+                  <div className="mt-2 space-y-1.5">
+                    {selectedDemo.associated_indicators.map((ind, idx) => (
+                      <div key={idx} className="flex items-center justify-between gap-2 border-b border-line/60 pb-1.5 text-xs">
+                        <span className="font-mono text-[11px] text-highlight">{ind.value}</span>
+                        <span className="shrink-0 text-[10.5px] text-faint">{ind.channel}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-faint">
+                    Evidence
+                  </h3>
+                  <div className="mt-2 space-y-1.5">
+                    {selectedDemo.evidence.map((ev, idx) => (
+                      <div key={idx} className="rounded bg-surface px-3 py-2 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-medium text-ink">{ev.source}</span>
+                          <span className={ev.relation === "CONFIRMED" ? "text-[10.5px] text-ok" : "text-[10.5px] text-warn"}>
+                            {ev.relation === "CONFIRMED" ? "Confirmed" : "Possible"}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[11.5px] text-muted">{ev.detail}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-faint">
+                    Timeline
+                  </h3>
+                  <div className="mt-2 space-y-2 border-l border-line pl-3 text-xs">
+                    {selectedDemo.timeline.map((t, idx) => (
+                      <div key={idx}>
+                        <div className="text-[10.5px] text-faint">{t.time} · {t.actor}</div>
+                        <div className="text-muted">{t.event}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-faint">
+                    Recommended Response
+                  </h3>
+                  <ul className="mt-2 space-y-1 text-xs text-muted">
+                    {selectedDemo.recommended_response.map((r) => (
+                      <li key={r}>• {r}</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div>
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-faint">
+                    Investigation Notes
+                  </h3>
+                  <ul className="mt-2 space-y-1 text-xs text-muted">
+                    {selectedDemo.notes.map((n, idx) => (
+                      <li key={idx}>— {n}</li>
+                    ))}
+                  </ul>
+                  {!isReadOnly && (
+                    <div className="mt-2 flex gap-2">
+                      <input
+                        value={newNote}
+                        onChange={(e) => setNewNote(e.target.value)}
+                        placeholder="Add analyst note…"
+                        className="flex-1 rounded-md border border-line bg-surface px-2.5 py-1.5 text-xs text-ink focus:border-cyan focus:outline-none"
+                      />
+                      <Button variant="secondary" size="sm" onClick={addDemoNote}>
+                        Add
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="py-14 text-center text-xs text-faint">
+                Select an incident from the table to inspect evidence, timeline, and recommended actions.
+              </div>
+            )}
+          </div>
+        </div>
+      ) : loading ? (
+        <div className="rounded-lg border border-line bg-panel p-8 text-center text-xs text-muted">
+          Loading live incidents…
+        </div>
+      ) : filteredLive.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-line-strong bg-panel p-10 text-center">
+          <ShieldAlert className="mx-auto h-7 w-7 text-faint" />
+          <p className="mt-3 text-sm font-semibold text-ink">No live incidents recorded yet</p>
+          <p className="mx-auto mt-1 max-w-md text-xs text-muted">
+            Live Mode displays only verified incidents created by real backend checks and endpoint agents. Switch to Demo Mode in the header to explore sample investigations.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filteredLive.map((inc) => (
+            <div key={inc.id} className="rounded-lg border border-line bg-panel p-4">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2 text-xs">
+                    <span className="font-mono text-faint">{inc.id}</span>
+                    <span className={`font-medium ${SEV_COLOR[inc.risk_level.toUpperCase()] ?? "text-warn"}`}>
+                      {inc.risk_level}
+                    </span>
+                    <span className="text-muted">· {inc.status}</span>
+                  </div>
+                  <p className="mt-1 text-xs text-ink">{inc.summary}</p>
+                </div>
+                {!isReadOnly && inc.status !== "RESOLVED" && (
+                  <Button variant="primary" size="sm" onClick={() => updateLiveStatus(inc.id, "RESOLVED")}>
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Resolve
+                  </Button>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

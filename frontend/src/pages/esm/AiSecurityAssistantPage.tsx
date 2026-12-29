@@ -10,6 +10,7 @@ interface ChatTurn {
   role: "user" | "assistant" | "error";
   content: string;
   model?: string;
+  explanationLevel?: "simple" | "technical";
   timestamp: string;
   evidence?: {
     endpoints: number;
@@ -33,6 +34,7 @@ export function AiSecurityAssistantPage() {
   const { mode } = useEsm();
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);
+  const [explanationLevel, setExplanationLevel] = useState<"simple" | "technical">("simple");
   const [turns, setTurns] = useState<ChatTurn[]>([]);
 
   const ask = async (question: string) => {
@@ -42,13 +44,14 @@ export function AiSecurityAssistantPage() {
     setTurns((prev) => [...prev, { role: "user", content: q, timestamp: new Date().toISOString() }]);
     setLoading(true);
     try {
-      const res = await esmApi.askAssistant(q, mode);
+      const res = await esmApi.askAssistant(q, mode, explanationLevel);
       setTurns((prev) => [
         ...prev,
         {
           role: "assistant",
           content: res.answer,
           model: res.model,
+          explanationLevel,
           evidence: res.evidence_counts,
           timestamp: res.generated_at,
         },
@@ -75,7 +78,31 @@ export function AiSecurityAssistantPage() {
         subtitle="Ask grounded natural-language questions over your active Endpoint Security Management records, CVEs, correlations, and incidents."
       />
 
-      <EsmModeBar />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex-1">
+          <EsmModeBar />
+        </div>
+        <div className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-line bg-panel p-1 text-xs">
+          <button
+            type="button"
+            onClick={() => setExplanationLevel("simple")}
+            className={`cursor-pointer rounded-lg px-3 py-1.5 font-medium transition ${
+              explanationLevel === "simple" ? "bg-cyan/15 text-cyan" : "text-muted hover:text-ink"
+            }`}
+          >
+            Simple Explanation
+          </button>
+          <button
+            type="button"
+            onClick={() => setExplanationLevel("technical")}
+            className={`cursor-pointer rounded-lg px-3 py-1.5 font-medium transition ${
+              explanationLevel === "technical" ? "bg-cyan/15 text-cyan" : "text-muted hover:text-ink"
+            }`}
+          >
+            Technical Explanation
+          </button>
+        </div>
+      </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
         <SectionCard title="Suggested SOC Queries" icon={<Sparkles className="h-4 w-4" />}>

@@ -1,3 +1,5 @@
+import { buildAuthHeaders, withStreamToken } from "./authApi";
+
 export type GlobeMode = "LIVE" | "DEMO";
 
 export type GlobeEventCategory =
@@ -140,7 +142,15 @@ function toQuery(filters: GlobeQueryFilters): string {
 }
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(url, init);
+  const existingHeaders =
+    init?.headers instanceof Headers
+      ? Object.fromEntries(init.headers.entries())
+      : (init?.headers as Record<string, string> | undefined);
+  const res = await fetch(url, {
+    ...init,
+    credentials: "include",
+    headers: buildAuthHeaders(existingHeaders),
+  });
   if (!res.ok) {
     const payload = await res.json().catch(() => ({}));
     throw new Error(payload?.detail || `Request failed (${res.status})`);
@@ -189,5 +199,6 @@ export const globeApi = {
       body: JSON.stringify({ mode: "DEMO" }),
     }),
 
-  liveStreamUrl: (mode: GlobeMode) => `${GLOBE_API_BASE}/live?mode=${encodeURIComponent(mode)}`,
+  liveStreamUrl: (mode: GlobeMode) =>
+    withStreamToken(`${GLOBE_API_BASE}/live?mode=${encodeURIComponent(mode)}`),
 };

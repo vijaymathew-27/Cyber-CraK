@@ -14,6 +14,7 @@ import {
   Smartphone,
 } from "lucide-react";
 import { fetchHealth } from "../../services/api";
+import { buildAuthHeaders } from "../../services/authApi";
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
@@ -39,7 +40,10 @@ export function OverviewPage() {
   const metricsQuery = useQuery({
     queryKey: ["dashboard-overview"],
     queryFn: async () => {
-      const res = await fetch(`${API_BASE}/dashboard/overview`);
+      const res = await fetch(`${API_BASE}/dashboard/overview`, {
+        credentials: "include",
+        headers: buildAuthHeaders(),
+      });
       if (!res.ok) throw new Error("Failed to load dashboard metrics");
       return res.json() as Promise<DashboardMetrics>;
     },

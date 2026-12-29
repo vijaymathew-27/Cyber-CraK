@@ -1992,6 +1992,7 @@ export function createEsmRouter(hooks: EsmHooks) {
   router.post("/assistant", aiLimiter, async (req, res) => {
     const question = String(req.body?.question ?? "").trim();
     const mode = parseMode(req.body?.mode ?? "DEMO");
+    const explanationLevel = String(req.body?.explanation_level ?? "simple").toLowerCase() === "technical" ? "technical" : "simple";
     if (!question || question.length > 1500) {
       res.status(400).json({ detail: "Please provide a question (1–1500 characters)." });
       return;
@@ -2070,6 +2071,11 @@ export function createEsmRouter(hooks: EsmHooks) {
       cross_channel_correlations: modeCorrs,
     };
 
+    const styleInstruction =
+      explanationLevel === "technical"
+        ? "Write a Technical Explanation tailored for cybersecurity professionals: include indicator IDs, CVSS/risk scoring factors, correlation confidence, evidence caveats, and concise technical remediation steps."
+        : "Write a Simple Explanation tailored for a non-technical reader: avoid jargon, clearly state (1) what the alert means, (2) why it was flagged, (3) what evidence supports it, (4) what the risk level means, and (5) what step to take next in plain English.";
+
     try {
       const ai = new GoogleGenAI({
         apiKey,
@@ -2079,18 +2085,19 @@ export function createEsmRouter(hooks: EsmHooks) {
       const interaction = await ai.interactions.create({
         model: "gemini-helium",
         system_instruction:
-          "You are CyberKill's Endpoint Security Management AI Assistant. " +
-          "Answer ONLY using the provided JSON telemetry snapshot. NEVER invent endpoints, CVEs, events, IPs, or incidents. " +
-          "If the snapshot for the active data_mode is empty (for example LIVE mode with no connected agents yet), state that clearly and explain what needs to be enrolled. " +
-          "Always cite specific IDs (device_id, cve_id, incident_id, event_id) as evidence references, state whether the data is DEMO or LIVE, " +
-          "avoid claiming that correlated indicators automatically prove compromise, and provide concise, actionable remediation steps.",
-        input: `ACTIVE TELEMETRY SNAPSHOT (${mode} MODE):\n${JSON.stringify(contextSnapshot)}\n\nADMINISTRATOR QUESTION:\n${question}`,
+          "You are CyberKill's AI Security Assistant. " +
+          styleInstruction +
+          " Answer ONLY using the provided JSON telemetry snapshot. NEVER invent endpoints, CVEs, events, IPs, or incidents, and NEVER pretend to have taken security actions. " +
+          "If the snapshot for the active data_mode is empty (for example LIVE mode with no connected agents yet), state that clearly. " +
+          "Always state whether the data is DEMO or LIVE.",
+        input: `ACTIVE TELEMETRY SNAPSHOT (${mode} MODE · LEVEL: ${explanationLevel.toUpperCase()}):\n${JSON.stringify(contextSnapshot)}\n\nQUESTION:\n${question}`,
         store: false,
       });
 
       const answer = interaction.output_text ?? "No response text was returned by the model.";
       res.json({
         mode,
+        explanation_level: explanationLevel,
         model: "gemini-helium",
         answer,
         evidence_counts: {

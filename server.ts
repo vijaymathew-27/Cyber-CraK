@@ -4,6 +4,7 @@ import net from "node:net";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import express, { type Request, type Response } from "express";
+import { createAuthService } from "./server-auth.ts";
 import { createEsmRouter } from "./server-esm.ts";
 import { createGlobeService } from "./server-globe.ts";
 
@@ -732,18 +733,90 @@ app.use(express.urlencoded({ extended: false }));
 
 const api = express.Router();
 
-// Health
+// Authentication, RBAC & User Management Service
+const authService = createAuthService({
+  addAudit,
+  getAuditLogs: (limit = 80) => auditLogs.slice(0, limit),
+});
+
+api.use("/auth", authService.authRouter);
+api.use("/access-requests", authService.accessRequestRouter);
+api.use("/admin", authService.adminRouter);
+
+// Health (public for readiness probe)
 api.get("/health", (_req, res) => {
   res.json({
     status: "ok",
     app: process.env.APP_NAME || "CyberKill",
     environment: process.env.ENVIRONMENT || (IS_PROD ? "production" : "development"),
     database: "in-memory",
+    auth: "scrypt-session-rbac",
   });
 });
 
+// Honest Personalized Dashboard Summary (real backend records only, zero fabricated numbers)
+api.get("/dashboard/summary", authService.requireAuth, (req, res) => {
+  const user = authService.getUserFromRequest(req)!;
+  const pub = authService.getPublicUser(user);
+  const env = process.env;
+  const allIncidents = Array.from(incidents.values());
+  const hasAnyModule = pub.modules.length > 0;
+
+  const integrations = [
+    { id: "ipinfo", name: "IPinfo Geolocation", configured: Boolean(env.IPINFO_TOKEN) },
+    { id: "abuseipdb", name: "AbuseIPDB", configured: Boolean(env.ABUSEIPDB_API_KEY) },
+    { id: "virustotal", name: "VirusTotal", configured: Boolean(env.VIRUSTOTAL_API_KEY) },
+    { id: "gemini", name: "Gemini AI Assistant", configured: Boolean(env.GEMINI_API_KEY) },
+    { id: "twilio", name: "Twilio SMS", configured: Boolean(env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN) },
+    { id: "smtp", name: "SMTP Email Alerts", configured: Boolean(env.SMTP_HOST && env.SMTP_USER && env.SMTP_PASSWORD) },
+  ];
+  const connectedCount = integrations.filter((i) => i.configured).length;
+
+  res.json({
+    user: pub,
+    has_any_module: hasAnyModule,
+    data_state: threatEvents.length > 0 || allIncidents.length > 0 ? "LIVE_DATA" : "NO_DATA_AVAILABLE",
+    last_updated_at: new Date().toISOString(),
+    metrics: {
+      open_incidents: authService.hasModule(user, "incidents") ? allIncidents.filter((i) => i.status !== "RESOLVED").length : null,
+      high_risk_alerts: authService.hasModule(user, "incidents")
+        ? allIncidents.filter((i) => ["HIGH", "CRITICAL"].includes(i.risk_level)).length
+        : null,
+      ip_checks: authService.hasModule(user, "ip_intel") ? ipReports.size : null,
+      email_checks: authService.hasModule(user, "email_security") ? emailReports.size : null,
+      sms_checks: authService.hasModule(user, "sms_intel") ? smsEvents.length : null,
+      caller_reports: authService.hasModule(user, "caller_intel") ? callerReports.length : null,
+      unread_notifications: notifications.filter((n) => !n.is_read).length,
+      threat_events: threatEvents.filter((e) => e.data_state !== "TEST").length,
+    },
+    recent_alerts: notifications.slice(0, 6),
+    recent_activity: auditLogs.slice(0, 8),
+    integrations: {
+      connected_count: connectedCount,
+      total_count: integrations.length,
+      items: integrations,
+    },
+  });
+});
+
+// Enforce module-level RBAC on core intelligence APIs (webhooks & agent endpoints handle their own tokens)
+api.use("/ip", authService.requireModule("ip_intel"), authService.requireWriteAccess);
+api.use("/email", authService.requireModule("email_security"), authService.requireWriteAccess);
+api.use("/sms", (req, res, next) => {
+  if (req.path === "/webhook/twilio") {
+    next();
+    return;
+  }
+  authService.requireModule("sms_intel")(req, res, () => authService.requireWriteAccess(req, res, next));
+});
+api.use("/caller", authService.requireModule("caller_intel"), authService.requireWriteAccess);
+api.use("/url", authService.requireModule("threat_correlation", "email_security", "ip_intel"), authService.requireWriteAccess);
+api.use("/intelligence", authService.requireModule("incidents", "threat_correlation"), authService.requireWriteAccess);
+api.use("/reports", authService.requireModule("reports"), authService.requireWriteAccess);
+api.use("/audit", authService.requireModule("user_management", "settings"));
+
 // Dashboard overview
-api.get("/dashboard/overview", (_req, res) => {
+api.get("/dashboard/overview", authService.requireAuth, (_req, res) => {
   const graphOverview = kinesis.getOverview();
   const allIncidents = Array.from(incidents.values());
   res.json({
@@ -859,7 +932,7 @@ api.get("/integrations/status", (_req, res) => {
 });
 
 // Events SSE & REST
-api.get("/events/stream", (req, res) => {
+api.get("/events/stream", authService.requireAuth, (req, res) => {
   res.setHeader("Content-Type", "text/event-stream");
   res.setHeader("Cache-Control", "no-cache");
   res.setHeader("Connection", "keep-alive");
@@ -880,12 +953,12 @@ api.get("/events/stream", (req, res) => {
   });
 });
 
-api.get("/events/recent", (req, res) => {
+api.get("/events/recent", authService.requireAuth, (req, res) => {
   const limit = Math.min(200, Math.max(1, Number(req.query.limit ?? 50)));
   res.json({ events: threatEvents.slice(0, limit), count: Math.min(limit, threatEvents.length) });
 });
 
-api.post("/events/ingest", (req, res) => {
+api.post("/events/ingest", authService.requireAuth, authService.requireWriteAccess, (req, res) => {
   const body = req.body ?? {};
   const ev: ThreatEventRecord = {
     id: nextEventId++,
@@ -921,7 +994,7 @@ api.post("/events/ingest", (req, res) => {
 });
 
 // Map events
-api.get("/map/events", (req, res) => {
+api.get("/map/events", authService.requireModule("globe"), (req, res) => {
   const states = String(req.query.data_state ?? "LIVE,HISTORICAL")
     .split(",")
     .map((s) => s.trim().toUpperCase())
@@ -946,7 +1019,7 @@ api.get("/map/events", (req, res) => {
   });
 });
 
-api.get("/map/events.geojson", (req, res) => {
+api.get("/map/events.geojson", authService.requireModule("globe"), (req, res) => {
   const states = String(req.query.data_state ?? "LIVE,HISTORICAL")
     .split(",")
     .map((s) => s.trim().toUpperCase())
@@ -1756,111 +1829,7 @@ api.post("/intelligence/assess", (req, res) => {
   res.json({ incident_id: id, ...payment });
 });
 
-// Authentication (in-memory, scrypt + HttpOnly cookie)
-api.post("/auth/register", (req, res) => {
-  const fullName = String(req.body?.full_name ?? "").trim();
-  const username = String(req.body?.username ?? "").trim().toLowerCase();
-  const email = String(req.body?.email ?? "").trim().toLowerCase();
-  const password = String(req.body?.password ?? "");
-
-  if (!fullName || username.length < 3 || !email.includes("@") || password.length < 8) {
-    res.status(400).json({ detail: "Invalid registration details. Password must be at least 8 characters." });
-    return;
-  }
-  if (usersByUsername.has(username) || usersByEmail.has(email)) {
-    res.status(409).json({ detail: "An account with this username or email already exists." });
-    return;
-  }
-  const user: UserRecord = {
-    id: crypto.randomUUID(),
-    full_name: fullName,
-    username,
-    email,
-    password_hash: hashPassword(password),
-    is_verified: true,
-    created_at: new Date().toISOString(),
-  };
-  usersByUsername.set(username, user);
-  usersByEmail.set(email, user);
-  const sid = crypto.randomBytes(24).toString("hex");
-  sessions.set(sid, { userId: user.id, expiresAt: Date.now() + 24 * 3600_000 });
-  res.setHeader("Set-Cookie", `ck_session=${sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400`);
-  addAudit("USER_REGISTER", user.username, "Account created in local session store");
-  res.status(201).json({
-    access_token: sid,
-    token_type: "bearer",
-    user: { id: user.id, full_name: user.full_name, username: user.username, email: user.email, is_verified: user.is_verified },
-  });
-});
-
-api.post("/auth/login", (req, res) => {
-  const username = String(req.body?.username ?? "").trim().toLowerCase();
-  const password = String(req.body?.password ?? "");
-  const rememberMe = Boolean(req.body?.remember_me);
-  const user = usersByUsername.get(username) ?? usersByEmail.get(username);
-  if (!user || !verifyPassword(password, user.password_hash)) {
-    res.status(401).json({ detail: "Invalid username or password." });
-    return;
-  }
-  const maxAgeSec = rememberMe ? 7 * 86400 : 86400;
-  const sid = crypto.randomBytes(24).toString("hex");
-  sessions.set(sid, { userId: user.id, expiresAt: Date.now() + maxAgeSec * 1000 });
-  res.setHeader("Set-Cookie", `ck_session=${sid}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAgeSec}`);
-  res.json({
-    access_token: sid,
-    token_type: "bearer",
-    user: { id: user.id, full_name: user.full_name, username: user.username, email: user.email, is_verified: user.is_verified },
-  });
-});
-
-api.post("/auth/logout", (req, res) => {
-  const cookies = parseCookies(req.headers.cookie);
-  if (cookies.ck_session) sessions.delete(cookies.ck_session);
-  res.setHeader("Set-Cookie", "ck_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
-  res.json({ message: "Signed out" });
-});
-
-api.get("/auth/me", (req, res) => {
-  const cookies = parseCookies(req.headers.cookie);
-  const sess = cookies.ck_session ? sessions.get(cookies.ck_session) : undefined;
-  if (!sess || sess.expiresAt <= Date.now()) {
-    res.status(401).json({ detail: "Not authenticated" });
-    return;
-  }
-  const user = Array.from(usersByUsername.values()).find((u) => u.id === sess.userId);
-  if (!user) {
-    res.status(401).json({ detail: "Not authenticated" });
-    return;
-  }
-  res.json({ id: user.id, full_name: user.full_name, username: user.username, email: user.email, is_verified: user.is_verified });
-});
-
-api.post("/auth/forgot-password", (req, res) => {
-  const email = String(req.body?.email ?? "").trim().toLowerCase();
-  const token = crypto.randomBytes(12).toString("hex");
-  if (usersByEmail.has(email)) {
-    resetTokens.set(token, { email, expiresAt: Date.now() + 3600_000 });
-  }
-  res.json({ message: "If an account exists for that email, a reset token has been issued." });
-});
-
-api.post("/auth/reset-password", (req, res) => {
-  const token = String(req.body?.token ?? "").trim();
-  const newPassword = String(req.body?.new_password ?? "");
-  const entry = resetTokens.get(token);
-  if (!entry || entry.expiresAt <= Date.now()) {
-    res.status(400).json({ detail: "Invalid or expired reset token." });
-    return;
-  }
-  if (newPassword.length < 8) {
-    res.status(400).json({ detail: "Password must be at least 8 characters." });
-    return;
-  }
-  const user = usersByEmail.get(entry.email);
-  if (user) user.password_hash = hashPassword(newPassword);
-  resetTokens.delete(token);
-  res.json({ message: "Password updated successfully." });
-});
+// Legacy inline auth routes replaced by authService.authRouter above
 
 // Audit, Notifications, Reports
 api.get("/audit/logs", (req, res) => {
@@ -1868,14 +1837,14 @@ api.get("/audit/logs", (req, res) => {
   res.json({ logs: auditLogs.slice(0, limit), count: Math.min(limit, auditLogs.length) });
 });
 
-api.get("/notifications", (_req, res) => {
+api.get("/notifications", authService.requireAuth, (_req, res) => {
   res.json({
     notifications,
     unread_count: notifications.filter((n) => !n.is_read).length,
   });
 });
 
-api.patch("/notifications/:id/read", (req, res) => {
+api.patch("/notifications/:id/read", authService.requireAuth, (req, res) => {
   const target = notifications.find((n) => n.id === Number(req.params.id));
   if (!target) {
     res.status(404).json({ detail: "Notification not found" });
@@ -1885,16 +1854,16 @@ api.patch("/notifications/:id/read", (req, res) => {
   res.json(target);
 });
 
-api.post("/notifications/read-all", (_req, res) => {
+api.post("/notifications/read-all", authService.requireAuth, (_req, res) => {
   for (const n of notifications) n.is_read = true;
   res.json({ status: "ok" });
 });
 
-api.get("/notifications/preferences", (_req, res) => {
+api.get("/notifications/preferences", authService.requireAuth, (_req, res) => {
   res.json(notificationPreferences);
 });
 
-api.put("/notifications/preferences", (req, res) => {
+api.put("/notifications/preferences", authService.requireAuth, authService.requireWriteAccess, (req, res) => {
   notificationPreferences = { ...notificationPreferences, ...(req.body ?? {}) };
   res.json(notificationPreferences);
 });
@@ -1903,21 +1872,63 @@ api.get("/reports", (_req, res) => {
   res.json({ reports: securityReports, count: securityReports.length });
 });
 
+api.get("/reports/live-summary", (_req, res) => {
+  const allIncidents = Array.from(incidents.values());
+  const bySeverity = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
+  for (const inc of allIncidents) {
+    const k = inc.risk_level.toUpperCase();
+    if (k === "CRITICAL") bySeverity.CRITICAL += 1;
+    else if (k === "HIGH") bySeverity.HIGH += 1;
+    else if (k === "MODERATE" || k === "MEDIUM") bySeverity.MEDIUM += 1;
+    else bySeverity.LOW += 1;
+  }
+  res.json({
+    generated_at: new Date().toISOString(),
+    data_state:
+      allIncidents.length > 0 || ipReports.size > 0 || emailReports.size > 0 || smsEvents.length > 0 || threatEvents.length > 0
+        ? "LIVE_DATA"
+        : "NO_DATA_AVAILABLE",
+    counts: {
+      incidents_total: allIncidents.length,
+      ip_analyses: ipReports.size,
+      email_analyses: emailReports.size,
+      url_analyses: urlReports.size,
+      sms_events: smsEvents.length,
+      caller_reports: callerReports.length,
+      device_analyses: deviceReports.size,
+      threat_events: threatEvents.filter((e) => e.data_state !== "TEST").length,
+      saved_reports: securityReports.length,
+    },
+    incidents_by_severity: bySeverity,
+    recent_incidents: allIncidents.slice(0, 10),
+    reports: securityReports,
+  });
+});
+
 api.post("/reports/generate", (req, res) => {
+  const actor = authService.getUserFromRequest(req);
   const rec: ReportRecord = {
     id: crypto.randomUUID(),
-    title: String(req.body?.title ?? "CyberKill Security Summary"),
-    report_type: String(req.body?.report_type ?? "INCIDENT_SUMMARY"),
-    summary: `Generated with ${incidents.size} incidents and ${threatEvents.length} threat events.`,
+    title: String(req.body?.title ?? "CyberKill Security Summary").slice(0, 120),
+    report_type: String(req.body?.report_type ?? "INCIDENT_SUMMARY").slice(0, 60),
+    summary: `Generated from actual records: ${incidents.size} incident(s), ${ipReports.size} IP check(s), ${emailReports.size} email scan(s), ${smsEvents.length} SMS event(s), and ${threatEvents.filter((e) => e.data_state !== "TEST").length} threat event(s).`,
     created_at: new Date().toISOString(),
   };
   securityReports.unshift(rec);
+  addAudit("REPORT_GENERATED", rec.id, rec.title, actor?.username ?? "system");
   res.status(201).json(rec);
 });
 
-// Endpoint Security Management (ESM) module
+// Endpoint Security Management (ESM) module (protected by endpoint_security RBAC; /agent/* uses its own agent bearer token)
 api.use(
   "/esm",
+  (req, res, next) => {
+    if (req.path.startsWith("/agent/")) {
+      next();
+      return;
+    }
+    authService.requireModule("endpoint_security")(req, res, () => authService.requireWriteAccess(req, res, next));
+  },
   createEsmRouter({
     publishGlobalEvent: (ev) => {
       publishThreatEvent({
@@ -1967,37 +1978,31 @@ api.use(
       totalCyberKillIncidents: incidents.size,
     }),
     getCurrentUser: (req) => {
-      const cookies = parseCookies(req.headers.cookie);
-      const sess = cookies.ck_session ? sessions.get(cookies.ck_session) : undefined;
-      if (!sess || sess.expiresAt <= Date.now()) return null;
-      const user = Array.from(usersByUsername.values()).find((u) => u.id === sess.userId);
+      const user = authService.getUserFromRequest(req);
       return user ? { username: user.username, email: user.email } : null;
     },
   }),
 );
 
-// Real-Time 3D Threat Intelligence Globe API (available at both /api/globe and /api/v1/globe)
+// Real-Time 3D Threat Intelligence Globe API (protected by globe module RBAC, available at /api/globe and /api/v1/globe)
 const globeService = createGlobeService({
   getPlatformEvents: () => threatEvents,
   getIncidentCount: () => incidents.size,
   addAudit,
   getCurrentUser: (req) => {
-    const cookies = parseCookies(req.headers.cookie);
-    const sess = cookies.ck_session ? sessions.get(cookies.ck_session) : undefined;
-    if (!sess || sess.expiresAt <= Date.now()) return null;
-    const user = Array.from(usersByUsername.values()).find((u) => u.id === sess.userId);
+    const user = authService.getUserFromRequest(req);
     return user ? { username: user.username, email: user.email } : null;
   },
 });
 globeServiceRef = globeService;
-api.use("/globe", globeService.router);
+api.use("/globe", authService.requireModule("globe"), authService.requireWriteAccess, globeService.router);
 
 // Fallback for unmigrated backend routes
 api.use((_req, res) => {
   res.status(501).json({ error: "Not yet migrated" });
 });
 
-app.use("/api/globe", globeService.router);
+app.use("/api/globe", authService.requireModule("globe"), authService.requireWriteAccess, globeService.router);
 app.use("/api/v1", api);
 
 // ---------------------------------------------------------------------------

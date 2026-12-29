@@ -1,184 +1,298 @@
+import { useEffect, useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import {
-  ChevronsLeft,
-  ChevronsRight,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
   ShieldCheck,
   X,
 } from "lucide-react";
 import { cn } from "../../lib/utils";
-import { navSections } from "./navigation";
-import { Tooltip } from "../ui/Tooltip";
-import { GlassSidebar } from "../ui/Glass";
+import { useAuth } from "../auth/AuthContext";
+import { useSystemTransition } from "../motion/SystemTransitionContext";
+import { PRIMARY_NAV, type NavGroupItem, type NavLeafItem } from "./navigation";
 
-function Brand({ collapsed }: { collapsed: boolean }) {
-  return (
-    <div className={cn("flex items-center gap-3 px-4", collapsed && "justify-center px-0")}>
-      <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-brand/40 bg-gradient-to-br from-brand/25 to-cyan/10">
-        <ShieldCheck className="h-5 w-5 text-cyan" aria-hidden />
-        <span className="absolute inset-0 rounded-lg ring-1 ring-inset ring-ink/5" />
-      </span>
-      {!collapsed && (
-        <div className="min-w-0">
-          <p className="text-[15px] font-bold tracking-[0.14em] text-ink">CYBERKILL</p>
-          <p className="truncate text-[9px] font-semibold tracking-[0.16em] text-faint uppercase">
-            Fraud Intelligence Platform
-          </p>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function NavList({
-  collapsed,
-  onNavigate,
-}: {
-  collapsed: boolean;
-  onNavigate?: () => void;
-}) {
-  const { pathname } = useLocation();
-  return (
-    <nav className="flex-1 space-y-5 overflow-y-auto px-2.5 py-4" aria-label="Primary navigation">
-      {navSections.map((section) => (
-        <div key={section.label}>
-          {!collapsed && (
-            <p className="mb-1.5 px-2 text-[9.5px] font-semibold tracking-[0.16em] text-faint uppercase">
-              {section.label}
-            </p>
-          )}
-          <ul className="space-y-0.5">
-            {section.items.map((item) => {
-              const active =
-                item.to === "/" ? pathname === "/" : pathname === item.to || pathname.startsWith(`${item.to}/`);
-              const Icon = item.icon;
-              const link = (
-                <NavLink
-                  to={item.to}
-                  onClick={onNavigate}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "group relative flex items-center gap-2.5 rounded-md py-2 text-[12.5px] font-medium transition-colors duration-150",
-                    collapsed ? "justify-center px-0" : "px-2.5",
-                    active
-                      ? "bg-brand/10 text-ink"
-                      : "text-muted hover:bg-ink/5 hover:text-ink",
-                  )}
-                >
-                  {active && (
-                    <span className="absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-full bg-cyan" />
-                  )}
-                  <Icon
-                    className={cn("h-4 w-4 shrink-0", active ? "text-cyan" : "text-faint group-hover:text-muted")}
-                    aria-hidden
-                  />
-                  {!collapsed && <span className="truncate">{item.label}</span>}
-                  {!collapsed && item.badge && (
-                    <span className="tnum ml-auto rounded-full border border-crit/25 bg-crit/10 px-1.5 text-[10px] font-semibold text-crit">
-                      {item.badge}
-                    </span>
-                  )}
-                  {collapsed && item.badge && (
-                    <span className="absolute top-1 right-1.5 h-1.5 w-1.5 rounded-full bg-crit" />
-                  )}
-                </NavLink>
-              );
-              return (
-                <li key={item.to}>
-                  {collapsed ? <Tooltip label={item.label} side="right">{link}</Tooltip> : link}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-    </nav>
-  );
-}
-
-export function Sidebar({
-  collapsed,
-  onToggle,
-  mobileOpen,
-  onCloseMobile,
-}: {
+interface SidebarProps {
   collapsed: boolean;
   onToggle: () => void;
   mobileOpen: boolean;
   onCloseMobile: () => void;
-}) {
-  const desktop = (
-    <GlassSidebar
-      className={cn(
-        "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line transition-[width] duration-200 lg:flex",
-        collapsed ? "w-[68px]" : "w-[248px]",
-      )}
-      aria-label="CyberKill navigation"
-    >
-      <div className="flex h-16 items-center border-b border-line">
-        <Brand collapsed={collapsed} />
-      </div>
-      <NavList collapsed={collapsed} />
-      <div className="border-t border-line p-2.5">
-        {!collapsed ? (
-          <div className="rounded-lg border border-line bg-canvas/60 p-3">
-            <div className="flex items-center gap-2">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-ok opacity-60" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-ok" />
-              </span>
-              <p className="text-[11px] font-medium text-ink">Systems operational</p>
-            </div>
-            <p className="mt-1 text-[10px] leading-relaxed text-faint">
-              Demo environment · synthetic intelligence data
-            </p>
-          </div>
-        ) : (
-          <Tooltip label="Systems operational · demo data" side="right">
-            <span className="grid h-9 w-full place-items-center rounded-lg border border-line bg-canvas/60">
-              <span className="h-2 w-2 rounded-full bg-ok" />
-            </span>
-          </Tooltip>
+}
+
+export function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile }: SidebarProps) {
+  const { user, hasModule } = useAuth();
+  const { phase, requestLogout } = useSystemTransition();
+  const location = useLocation();
+
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    "threat-intel": true,
+    "endpoint-security": true,
+  });
+
+  // Auto-expand the group containing the active route
+  useEffect(() => {
+    for (const entry of PRIMARY_NAV) {
+      if (entry.kind === "group") {
+        const matches = entry.children.some(
+          (c) => location.pathname === c.to || (c.to !== "/" && location.pathname.startsWith(`${c.to}/`)),
+        );
+        if (matches) {
+          setOpenGroups((prev) => ({ ...prev, [entry.id]: true }));
+        }
+      }
+    }
+  }, [location.pathname]);
+
+  const toggleGroup = (id: string) => {
+    setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const handleLogout = () => {
+    onCloseMobile();
+    requestLogout();
+  };
+
+  const isLeafVisible = (item: NavLeafItem) => {
+    if (!item.module) return true;
+    return hasModule(item.module);
+  };
+
+  const visibleEntries = PRIMARY_NAV.map((entry) => {
+    if (entry.kind === "link") {
+      // Hide Dashboard link only if zero modules assigned
+      if (entry.to === "/" && user && user.modules.length === 0) return null;
+      return isLeafVisible(entry) ? entry : null;
+    }
+    if (entry.module && !hasModule(entry.module)) return null;
+    const kids = entry.children.filter(isLeafVisible);
+    if (kids.length === 0) return null;
+    return { ...entry, children: kids };
+  }).filter(Boolean) as (NavLeafItem & { kind: "link" } | (NavGroupItem & { kind: "group" }))[];
+
+  const renderContent = (compact: boolean) => (
+    <div className="flex h-full flex-col">
+      {/* Brand header */}
+      <div
+        className={cn(
+          "flex h-16 shrink-0 items-center border-b border-line/80 px-3",
+          compact ? "justify-center" : "justify-between",
         )}
-        <button
-          onClick={onToggle}
-          className="mt-2 hidden w-full cursor-pointer items-center justify-center gap-2 rounded-md py-1.5 text-[11px] text-faint transition hover:bg-ink/5 hover:text-ink lg:flex"
-          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+      >
+        <NavLink
+          to={user && user.modules.length > 0 ? "/" : "/no-access"}
+          onClick={onCloseMobile}
+          className="flex items-center gap-2.5 overflow-hidden"
         >
-          {collapsed ? <ChevronsRight className="h-3.5 w-3.5" /> : <ChevronsLeft className="h-3.5 w-3.5" />}
-          {!collapsed && "Collapse"}
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-cyan/35 bg-cyan/10 text-cyan">
+            <ShieldCheck className="h-5 w-5" />
+          </span>
+          {!compact && (
+            <div className="min-w-0 leading-tight">
+              <div className="truncate text-sm font-semibold tracking-tight text-ink">
+                CyberKill
+              </div>
+              <div className="truncate font-mono text-[10px] text-faint">
+                SECURITY PLATFORM
+              </div>
+            </div>
+          )}
+        </NavLink>
+
+        {!compact && (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label="Collapse sidebar"
+            className="hidden cursor-pointer rounded-md p-1.5 text-faint hover:bg-ink/5 hover:text-ink lg:inline-flex"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={onCloseMobile}
+          aria-label="Close navigation menu"
+          className="cursor-pointer rounded-md p-1.5 text-faint hover:bg-ink/5 hover:text-ink lg:hidden"
+        >
+          <X className="h-4 w-4" />
         </button>
       </div>
-    </GlassSidebar>
+
+      {compact && (
+        <div className="hidden justify-center border-b border-line/60 py-2 lg:flex">
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label="Expand sidebar"
+            className="cursor-pointer rounded-md p-1.5 text-faint hover:bg-ink/5 hover:text-ink"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      )}
+
+      {/* Navigation */}
+      <nav className="flex-1 space-y-1 overflow-y-auto px-2.5 py-3" aria-label="Main navigation">
+        {visibleEntries.map((entry) => {
+          if (entry.kind === "link") {
+            const Icon = entry.icon;
+            return (
+              <NavLink
+                key={entry.to}
+                to={entry.to}
+                end={entry.to === "/"}
+                onClick={onCloseMobile}
+                title={compact ? entry.label : undefined}
+                className={({ isActive }) =>
+                  cn(
+                    "group flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-xs font-medium transition",
+                    compact && "justify-center px-2",
+                    isActive
+                      ? "bg-cyan/12 text-cyan ring-1 ring-cyan/25"
+                      : "text-muted hover:bg-ink/5 hover:text-ink",
+                  )
+                }
+              >
+                <Icon className="h-4 w-4 shrink-0" />
+                {!compact && <span className="truncate">{entry.label}</span>}
+              </NavLink>
+            );
+          }
+
+          const GroupIcon = entry.icon;
+          const isOpen = Boolean(openGroups[entry.id]);
+          const hasActiveChild = entry.children.some(
+            (c) => location.pathname === c.to || (c.to !== "/esm" && location.pathname.startsWith(`${c.to}/`)),
+          );
+
+          if (compact) {
+            const first = entry.children[0];
+            return (
+              <NavLink
+                key={entry.id}
+                to={first.to}
+                onClick={onCloseMobile}
+                title={entry.label}
+                className={cn(
+                  "flex items-center justify-center rounded-lg px-2 py-2 text-xs transition",
+                  hasActiveChild
+                    ? "bg-cyan/12 text-cyan ring-1 ring-cyan/25"
+                    : "text-muted hover:bg-ink/5 hover:text-ink",
+                )}
+              >
+                <GroupIcon className="h-4 w-4 shrink-0" />
+              </NavLink>
+            );
+          }
+
+          return (
+            <div key={entry.id} className="space-y-0.5">
+              <button
+                type="button"
+                onClick={() => toggleGroup(entry.id)}
+                aria-expanded={isOpen}
+                className={cn(
+                  "flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-xs font-medium transition",
+                  hasActiveChild
+                    ? "text-ink"
+                    : "text-muted hover:bg-ink/5 hover:text-ink",
+                )}
+              >
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <GroupIcon className={cn("h-4 w-4 shrink-0", hasActiveChild && "text-cyan")} />
+                  <span className="truncate">{entry.label}</span>
+                </span>
+                <ChevronDown
+                  className={cn(
+                    "h-3.5 w-3.5 shrink-0 text-faint transition-transform duration-150",
+                    !isOpen && "-rotate-90",
+                  )}
+                />
+              </button>
+
+              {isOpen && (
+                <div className="ml-3.5 space-y-0.5 border-l border-line/80 pl-2.5">
+                  {entry.children.map((child) => {
+                    const ChildIcon = child.icon;
+                    return (
+                      <NavLink
+                        key={child.to}
+                        to={child.to}
+                        end={child.to === "/esm"}
+                        onClick={onCloseMobile}
+                        className={({ isActive }) =>
+                          cn(
+                            "flex items-center gap-2 rounded-md px-2 py-1.5 text-[11.5px] font-medium transition",
+                            isActive
+                              ? "bg-cyan/12 text-cyan"
+                              : "text-muted hover:bg-ink/5 hover:text-ink",
+                          )
+                        }
+                      >
+                        <ChildIcon className="h-3.5 w-3.5 shrink-0" />
+                        <span className="truncate">{child.label}</span>
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </nav>
+
+      {/* Account & Logout footer */}
+      <div className="shrink-0 border-t border-line/80 p-2.5">
+        {!compact && user && (
+          <div className="mb-2 rounded-lg border border-line/70 bg-surface/60 px-2.5 py-2">
+            <div className="truncate text-xs font-semibold text-ink">{user.full_name}</div>
+            <div className="truncate text-[10px] text-faint">{user.role_label}</div>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={handleLogout}
+          title="Sign out"
+          className={cn(
+            "flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-xs font-medium text-muted transition hover:bg-crit/10 hover:text-crit",
+            compact && "justify-center px-2",
+          )}
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          {!compact && <span>Sign Out</span>}
+        </button>
+      </div>
+    </div>
   );
 
   return (
     <>
-      {desktop}
+      {/* Desktop sidebar */}
+      <aside
+        className={cn(
+          "fixed inset-y-0 left-0 z-40 hidden border-r border-line bg-panel/95 transition-[width] duration-200 lg:block",
+          collapsed ? "w-[68px]" : "w-[252px]",
+          phase === "assembling" && "ck-shell-assemble-sidebar",
+          phase === "shutting_down" && "ck-shell-collapse-sidebar",
+        )}
+      >
+        {renderContent(collapsed)}
+      </aside>
+
+      {/* Mobile overlay drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-[60] lg:hidden">
-          <div className="absolute inset-0 bg-black/60 backdrop-blur-[2px]" onClick={onCloseMobile} aria-hidden />
-          <GlassSidebar className="relative flex h-full w-[276px] flex-col border-r border-line animate-rise" aria-label="Mobile navigation">
-            <div className="flex h-16 items-center justify-between border-b border-line pr-2">
-              <Brand collapsed={false} />
-              <button
-                onClick={onCloseMobile}
-                className="cursor-pointer rounded-md p-2 text-muted hover:bg-ink/5 hover:text-ink"
-                aria-label="Close navigation"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-            <NavList collapsed={false} onNavigate={onCloseMobile} />
-            <div className="border-t border-line p-3">
-              <div className="rounded-lg border border-line bg-canvas/60 p-3">
-                <div className="flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-ok" />
-                  <p className="text-[11px] font-medium text-ink">Systems operational</p>
-                </div>
-                <p className="mt-1 text-[10px] text-faint">Demo environment · synthetic data</p>
-              </div>
-            </div>
-          </GlassSidebar>
+        <div className="fixed inset-0 z-50 flex lg:hidden">
+          <button
+            type="button"
+            aria-label="Close menu backdrop"
+            onClick={onCloseMobile}
+            className="fixed inset-0 bg-canvas/75 backdrop-blur-xs"
+          />
+          <aside className="relative z-10 h-dvh w-[270px] border-r border-line-strong bg-panel shadow-2xl">
+            {renderContent(false)}
+          </aside>
         </div>
       )}
     </>

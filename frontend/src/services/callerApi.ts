@@ -1,3 +1,5 @@
+import { buildAuthHeaders } from "./authApi";
+
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "/api/v1";
 
 export interface CallerReputation {
@@ -20,10 +22,14 @@ export async function analyzeCaller(
 ): Promise<CallerReputation> {
   const res = await fetch(`${API_BASE}/caller/analyze`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    headers: buildAuthHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ phone_number, active_call_during_payment }),
   });
-  if (!res.ok) throw new Error(`Caller analysis failed (${res.status})`);
+  if (!res.ok) {
+    const d = await res.json().catch(() => ({}));
+    throw new Error(d?.detail || `Caller analysis failed (${res.status})`);
+  }
   return res.json() as Promise<CallerReputation>;
 }
 
@@ -34,9 +40,13 @@ export async function reportCaller(
 ) {
   const res = await fetch(`${API_BASE}/caller/report`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    credentials: "include",
+    headers: buildAuthHeaders({ "Content-Type": "application/json" }),
     body: JSON.stringify({ phone_number, category, description }),
   });
-  if (!res.ok) throw new Error(`Failed to submit report (${res.status})`);
+  if (!res.ok) {
+    const d = await res.json().catch(() => ({}));
+    throw new Error(d?.detail || `Failed to submit report (${res.status})`);
+  }
   return res.json();
 }
