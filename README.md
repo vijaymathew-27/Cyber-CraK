@@ -1,11 +1,41 @@
-<div align="center">
+# CyberKill
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+**Detect. Connect. Prevent.**
 
-  <h1>Built with AI Studio</h2>
+Multi-Layer Digital Fraud Intelligence & Prevention Platform, powered by **KinesisGraph**.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Architecture
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+- **Frontend**: React, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, Lucide Icons
+- **Backend**: Python, FastAPI, SQLAlchemy, Alembic, Pydantic, JWT Authentication
+- **Database**: PostgreSQL (with SQLite fallback for local development when PostgreSQL is unavailable)
 
-</div>
+## Local Development
+
+### Backend
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+### Frontend
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+### Health Check
+
+`GET http://127.0.0.1:8000/api/v1/health`
+
+## Testing
+
+```powershell
+cd backend
+.venv\Scripts\python.exe -m pytest
+```

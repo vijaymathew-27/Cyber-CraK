@@ -1,0 +1,8 @@
+{
+  "name": "CyberKill",
+  "description": "Unified Cyber Threat Intelligence, Fraud Prevention, and Endpoint Security Management Platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
