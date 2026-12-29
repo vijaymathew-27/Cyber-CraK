@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import express, { type Request, type Response } from "express";
 import { createEsmRouter } from "./server-esm.ts";
+import { createGlobeService } from "./server-globe.ts";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -183,7 +184,10 @@ function publishThreatEvent(ev: ThreatEventRecord) {
       sseClients.delete(client);
     }
   }
+  globeServiceRef?.onPlatformThreatEvent(ev);
 }
+
+let globeServiceRef: ReturnType<typeof createGlobeService> | null = null;
 
 function addAudit(action: string, resource: string, details: string, actor = "system") {
   auditLogs.unshift({
@@ -1972,11 +1976,28 @@ api.use(
   }),
 );
 
+// Real-Time 3D Threat Intelligence Globe API (available at both /api/globe and /api/v1/globe)
+const globeService = createGlobeService({
+  getPlatformEvents: () => threatEvents,
+  getIncidentCount: () => incidents.size,
+  addAudit,
+  getCurrentUser: (req) => {
+    const cookies = parseCookies(req.headers.cookie);
+    const sess = cookies.ck_session ? sessions.get(cookies.ck_session) : undefined;
+    if (!sess || sess.expiresAt <= Date.now()) return null;
+    const user = Array.from(usersByUsername.values()).find((u) => u.id === sess.userId);
+    return user ? { username: user.username, email: user.email } : null;
+  },
+});
+globeServiceRef = globeService;
+api.use("/globe", globeService.router);
+
 // Fallback for unmigrated backend routes
 api.use((_req, res) => {
   res.status(501).json({ error: "Not yet migrated" });
 });
 
+app.use("/api/globe", globeService.router);
 app.use("/api/v1", api);
 
 // ---------------------------------------------------------------------------

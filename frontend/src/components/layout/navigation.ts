@@ -10,6 +10,7 @@ import {
   Fingerprint,
   Gauge,
   Globe,
+  Globe2,
   Laptop,
   LayoutDashboard,
   MailWarning,
@@ -40,7 +41,10 @@ export interface NavSection {
 export const navSections: NavSection[] = [
   {
     label: "Overview",
-    items: [{ to: "/", label: "Command Centre", icon: LayoutDashboard }],
+    items: [
+      { to: "/", label: "Command Centre", icon: LayoutDashboard },
+      { to: "/globe", label: "3D Threat Globe", icon: Globe2 },
+    ],
   },
   {
     label: "Endpoint Security",
@@ -88,6 +92,7 @@ export const navSections: NavSection[] = [
 
 export const routeMeta: Record<string, { title: string; section: string }> = {
   "/": { title: "Command Centre", section: "Overview" },
+  "/globe": { title: "3D Threat Globe", section: "Overview" },
   "/esm": { title: "Endpoint Overview", section: "Endpoint Security" },
   "/esm/inventory": { title: "Device Inventory", section: "Endpoint Security" },
   "/esm/monitoring": { title: "Live Monitoring", section: "Endpoint Security" },

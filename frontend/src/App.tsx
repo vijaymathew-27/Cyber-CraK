@@ -15,6 +15,7 @@ import { OrganisationRegistryPage } from "./pages/organisations/OrganisationRegi
 import { ReportsAnalyticsPage } from "./pages/reports/ReportsAnalyticsPage";
 import { SettingsPage } from "./pages/settings/SettingsPage";
 import { GlobalIntelligenceMapPage } from "./pages/map/GlobalIntelligenceMapPage";
+import { ThreatGlobePage } from "./pages/globe/ThreatGlobePage";
 import { SMSIntelligencePage } from "./pages/sms/SMSIntelligencePage";
 import { SystemVisualization3DPage } from "./pages/visualization/SystemVisualization3DPage";
 import { IntegrationsPage } from "./pages/integrations/IntegrationsPage";
@@ -81,6 +82,7 @@ export function App() {
         <Route path="/organisations" element={<OrganisationRegistryPage />} />
         <Route path="/reports" element={<ReportsAnalyticsPage />} />
         <Route path="/map" element={<GlobalIntelligenceMapPage />} />
+        <Route path="/globe" element={<ThreatGlobePage />} />
         <Route path="/sms" element={<SMSIntelligencePage />} />
         <Route path="/visualization-3d" element={<SystemVisualization3DPage />} />
         <Route path="/integrations" element={<IntegrationsPage />} />

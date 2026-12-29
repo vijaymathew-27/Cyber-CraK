@@ -199,6 +199,11 @@ export function CommandCentrePage() {
                 <option value="qtr">This quarter</option>
               </Select>
             </div>
+            <Link to="/globe">
+              <Button variant="primary">
+                <Globe2 className="h-3.5 w-3.5" /> Open 3D Globe
+              </Button>
+            </Link>
             <Button variant="secondary" onClick={refresh} loading={refreshing}>
               <RefreshCw className="h-3.5 w-3.5" /> Refresh
             </Button>
