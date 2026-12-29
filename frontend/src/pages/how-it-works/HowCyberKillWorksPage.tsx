@@ -203,7 +203,7 @@ export function HowCyberKillWorksPage() {
     coreLight.position.set(0, 1.5, 2);
     scene.add(coreLight);
 
-    // Central CyberKill Intelligence Core
+    // Central CyberCraK Intelligence Core
     const coreGeo = new THREE.IcosahedronGeometry(0.75, 1);
     const coreMat = new THREE.MeshStandardMaterial({
       color: 0x22d3ee,
@@ -342,9 +342,9 @@ export function HowCyberKillWorksPage() {
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-[#060c1a]/90 px-5 py-3 backdrop-blur">
         <div className="flex items-center gap-3">
           <Shield className="h-5 w-5 text-cyan" />
-          <span className="text-sm font-bold tracking-wider text-ink">CYBERKILL</span>
+          <span className="text-sm font-bold tracking-wider text-ink">CYBERCRAK</span>
           <span className="hidden rounded bg-cyan/15 px-2 py-0.5 text-[10px] font-semibold text-cyan sm:inline">
-            HOW CYBERKILL WORKS
+            HOW CYBERCRAK WORKS
           </span>
         </div>
 

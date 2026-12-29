@@ -130,7 +130,7 @@ export function SystemVisualization3DPage() {
         <div>
           <h1 className="flex items-center gap-2 text-xl font-semibold text-ink">
             <Cpu className="h-5 w-5 text-cyan" />
-            3D CyberKill Architecture & Data Flow
+            3D CyberCraK Architecture & Data Flow
           </h1>
           <p className="text-xs text-muted">
             Interactive 7-stage intelligence pipeline connected to live backend telemetry

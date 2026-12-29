@@ -163,7 +163,7 @@ export function SettingsPage() {
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <SectionCard
           title="Signed-in account"
-          subtitle="Authenticated identity managed via CyberKill RBAC"
+          subtitle="Authenticated identity managed via CyberCraK RBAC"
           icon={<UserRound className="h-3.5 w-3.5" />}
         >
           <div className="space-y-3">
@@ -204,7 +204,7 @@ export function SettingsPage() {
 
         <SectionCard
           title="Notification routing"
-          subtitle="Saved to the CyberKill server"
+          subtitle="Saved to the CyberCraK server"
           icon={<BellRing className="h-3.5 w-3.5" />}
         >
           <div className="space-y-2">
@@ -246,7 +246,7 @@ export function SettingsPage() {
 
         <SectionCard
           title="Backend connection"
-          subtitle="CyberKill unified Node.js / Express API"
+          subtitle="CyberCraK unified Node.js / Express API"
           icon={<ServerCog className="h-3.5 w-3.5" />}
         >
           <div className="space-y-3">

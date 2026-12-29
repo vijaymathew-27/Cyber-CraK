@@ -14,7 +14,7 @@ export function setAccessToken(token: string | null): void {
 
 export function buildAuthHeaders(extra?: Record<string, string>): Record<string, string> {
   const headers: Record<string, string> = {
-    "X-Requested-With": "CyberKill",
+    "X-Requested-With": "CyberCraK",
     ...(extra ?? {}),
   };
   if (inMemoryAccessToken) {

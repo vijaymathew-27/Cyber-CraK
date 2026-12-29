@@ -68,7 +68,7 @@ export function RegisterPage() {
           <div className="relative grid h-12 w-12 place-items-center rounded-xl border border-cyan/40 bg-[#081326]/90 text-cyan">
             <ShieldCheck className="h-6 w-6" />
           </div>
-          <h1 className="mt-3 text-xl font-semibold tracking-[0.12em] text-ink">CYBERKILL</h1>
+          <h1 className="mt-3 text-xl font-semibold tracking-[0.12em] text-ink">CYBERCRAK</h1>
           <p className="mt-1 font-mono text-[10.5px] tracking-[0.18em] text-cyan/80">
             CREATE ACCOUNT
           </p>

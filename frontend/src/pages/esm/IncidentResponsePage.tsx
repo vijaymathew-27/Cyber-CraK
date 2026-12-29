@@ -185,7 +185,7 @@ export function IncidentResponsePage() {
             <p className="text-muted">
               This is a disruptive network-containment action affecting{" "}
               <strong className="font-mono text-ink">{confirmIsolation.inc.affected_endpoints.join(", ")}</strong>.
-              It will be logged permanently in the CyberKill audit trail and forensic timeline. Only connected authenticated agents receive live commands.
+              It will be logged permanently in the CyberCraK audit trail and forensic timeline. Only connected authenticated agents receive live commands.
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="secondary" size="sm" onClick={() => setConfirmIsolation(null)}>Cancel</Button>

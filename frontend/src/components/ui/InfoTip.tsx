@@ -106,7 +106,7 @@ const WALKTHROUGH_STEPS = [
   },
   {
     title: "Live Data vs. Demo Data",
-    body: "CyberKill never mixes test data with real operations. Look for the LIVE DATA, DEMO DATA, or NO DATA AVAILABLE badges at the top of pages and reports.",
+    body: "CyberCraK never mixes test data with real operations. Look for the LIVE DATA, DEMO DATA, or NO DATA AVAILABLE badges at the top of pages and reports.",
   },
   {
     title: "Simple Help Whenever You Need It",
@@ -131,7 +131,7 @@ export function FirstLoginWalkthrough({
       className="fixed inset-0 z-[120] flex items-center justify-center bg-canvas/80 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
-      aria-label="CyberKill guided walkthrough"
+      aria-label="CyberCraK guided walkthrough"
     >
       <div className="w-full max-w-md rounded-2xl border border-line-strong bg-panel p-6 shadow-2xl">
         <div className="flex items-start justify-between gap-3">

@@ -167,7 +167,7 @@ export function CyberTerminalBackdrop({
       {/* Corner viewport framing brackets & minimal coordinates */}
       <div className="absolute top-5 left-5 hidden items-center gap-2 font-mono text-[10px] tracking-[0.16em] text-cyan-400/50 sm:flex">
         <span className="h-3 w-3 border-t border-l border-cyan-400/45" />
-        <span>CYBERKILL // ACCESS LAYER</span>
+        <span>CYBERCRAK // ACCESS LAYER</span>
       </div>
       <div className="absolute top-5 right-5 hidden items-center gap-2 font-mono text-[10px] tracking-[0.16em] text-cyan-400/50 sm:flex">
         <span>UTC {utcTime}Z</span>

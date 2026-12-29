@@ -70,7 +70,7 @@ export function OverviewPage() {
           <Activity className="h-5 w-5 text-cyan" />
           <div>
             <h2 className="text-base font-semibold text-ink">
-              CyberKill Security Operations Overview
+              CyberCraK Security Operations Overview
             </h2>
             <p className="text-xs text-muted">
               Multi-layer digital fraud intelligence & KinesisGraph network monitoring

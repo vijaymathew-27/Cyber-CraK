@@ -181,7 +181,7 @@ export function LoginPage() {
             <ShieldCheck className="h-6 w-6" />
           </div>
           <h1 className="mt-3 text-xl font-semibold tracking-[0.14em] text-ink">
-            CYBERKILL
+            CYBERCRAK
           </h1>
           <p className="mt-1 font-mono text-[10.5px] tracking-[0.2em] text-cyan/85">
             SECURE ACCESS TERMINAL
@@ -265,7 +265,7 @@ export function LoginPage() {
                   First-Run Super Administrator Setup
                 </div>
                 <p className="mt-1 leading-relaxed text-muted">
-                  No accounts exist yet. Create your initial Super Administrator account to unlock CyberKill. Once created, this setup locks permanently.
+                  No accounts exist yet. Create your initial Super Administrator account to unlock CyberCraK. Once created, this setup locks permanently.
                 </p>
               </div>
 

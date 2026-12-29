@@ -59,7 +59,7 @@ export function ThreatDetectionPage() {
       <PageHeader
         eyebrow="Endpoint Security Management · Cross-Channel USP"
         title="Threat Detection & Correlation"
-        subtitle="Inspect endpoint detections and correlate indicators with CyberKill Email, URL, IP, SMS, Caller, and Threat Map intelligence."
+        subtitle="Inspect endpoint detections and correlate indicators with CyberCraK Email, URL, IP, SMS, Caller, and Threat Map intelligence."
         actions={
           <Button variant="primary" size="sm" onClick={handleEvaluateCorrelation} loading={correlating}>
             <RefreshCw className="h-3.5 w-3.5" />
@@ -73,7 +73,7 @@ export function ThreatDetectionPage() {
       {/* Cross-Channel Correlation Highlights */}
       <SectionCard
         title="Cross-Channel Threat Correlations"
-        subtitle="CyberKill correlates endpoint telemetry against Email, URL, IP, SMS, Caller & Map evidence"
+        subtitle="CyberCraK correlates endpoint telemetry against Email, URL, IP, SMS, Caller & Map evidence"
         icon={<Link2 className="h-4 w-4" />}
       >
         <div className="mb-3 rounded-lg border border-cyan/25 bg-cyan/5 px-3 py-2 text-[11px] text-muted">

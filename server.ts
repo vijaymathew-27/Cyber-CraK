@@ -747,7 +747,7 @@ api.use("/admin", authService.adminRouter);
 api.get("/health", (_req, res) => {
   res.json({
     status: "ok",
-    app: process.env.APP_NAME || "CyberKill",
+    app: process.env.APP_NAME || "CyberCraK",
     environment: process.env.ENVIRONMENT || (IS_PROD ? "production" : "development"),
     database: "in-memory",
     auth: "scrypt-session-rbac",
@@ -1909,7 +1909,7 @@ api.post("/reports/generate", (req, res) => {
   const actor = authService.getUserFromRequest(req);
   const rec: ReportRecord = {
     id: crypto.randomUUID(),
-    title: String(req.body?.title ?? "CyberKill Security Summary").slice(0, 120),
+    title: String(req.body?.title ?? "CyberCraK Security Summary").slice(0, 120),
     report_type: String(req.body?.report_type ?? "INCIDENT_SUMMARY").slice(0, 60),
     summary: `Generated from actual records: ${incidents.size} incident(s), ${ipReports.size} IP check(s), ${emailReports.size} email scan(s), ${smsEvents.length} SMS event(s), and ${threatEvents.filter((e) => e.data_state !== "TEST").length} threat event(s).`,
     created_at: new Date().toISOString(),
@@ -2034,16 +2034,16 @@ async function start() {
     });
   } else {
     app.use((_req, res) => {
-      res.status(200).send("CyberKill API running. Build frontend with npm run build.");
+      res.status(200).send("CyberCraK API running. Build frontend with npm run build.");
     });
   }
 
   app.listen(PORT, HOST, () => {
-    console.log(`CyberKill running at http://${HOST}:${PORT}`);
+    console.log(`CyberCraK running at http://${HOST}:${PORT}`);
   });
 }
 
 start().catch((err) => {
-  console.error("Failed to start CyberKill server:", err);
+  console.error("Failed to start CyberCraK server:", err);
   process.exit(1);
 });

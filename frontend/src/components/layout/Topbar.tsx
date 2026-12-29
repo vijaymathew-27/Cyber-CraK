@@ -146,7 +146,7 @@ export function Topbar({
         {/* Compact mobile brand mark */}
         <span className="flex items-center gap-1.5 text-sm font-semibold text-ink lg:hidden">
           <ShieldCheck className="h-4 w-4 text-cyan" />
-          CyberKill
+          CyberCraK
         </span>
 
         {/* Global permission-filtered search */}

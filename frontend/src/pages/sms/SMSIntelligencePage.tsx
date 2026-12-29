@@ -221,7 +221,7 @@ export function SMSIntelligencePage() {
       ) : (
         <div className="space-y-4">
           <div className="rounded-lg border border-warn/30 bg-warn/10 px-4 py-2.5 text-xs text-warn">
-            <strong>Privacy & Carrier Boundary:</strong> CyberKill only inspects SMS content when explicitly authorized or received via a connected provider webhook (<code className="font-mono text-cyan">/api/v1/sms/webhook/twilio</code>).
+            <strong>Privacy & Carrier Boundary:</strong> CyberCraK only inspects SMS content when explicitly authorized or received via a connected provider webhook (<code className="font-mono text-cyan">/api/v1/sms/webhook/twilio</code>).
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -257,7 +257,7 @@ export function SMSIntelligencePage() {
                   onChange={(e) => setAuthorized(e.target.checked)}
                   className="mt-0.5 accent-[var(--color-brand)]"
                 />
-                <span>I explicitly authorize CyberKill to scan this SMS message text for phishing patterns and malicious URLs.</span>
+                <span>I explicitly authorize CyberCraK to scan this SMS message text for phishing patterns and malicious URLs.</span>
               </label>
               <button
                 type="submit"

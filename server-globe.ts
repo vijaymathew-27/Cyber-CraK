@@ -273,7 +273,7 @@ function buildDemoGlobeEvents(): GlobeThreatEvent[] {
       risk_score: 94,
       confidence_level: 0.91,
       status: "ACTIVE",
-      detection_source: "CyberKill Fusion + ESM Correlation (DEMO)",
+      detection_source: "CyberCraK Fusion + ESM Correlation (DEMO)",
       title: "Correlated Relay Traffic & Endpoint Alert",
       summary: "Synthetic demo correlation linking flagged anonymizing IP telemetry with suspicious outbound DNS queries on DEMO-EP-001 and a lookalike banking email.",
       related_endpoint_id: "DEMO-EP-001",

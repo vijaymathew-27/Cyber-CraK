@@ -259,7 +259,7 @@ export function ThreatGlobePage() {
       <PageHeader
         eyebrow="Global Command Center · 3D Geospatial Intelligence"
         title="Real-Time 3D Threat Intelligence Globe"
-        subtitle="Interactive Three.js Earth powered by Natural Earth borders, approximate IP geolocation, and live CyberKill cross-channel telemetry."
+        subtitle="Interactive Three.js Earth powered by Natural Earth borders, approximate IP geolocation, and live CyberCraK cross-channel telemetry."
         meta={
           <>
             <Badge tone={mode === "DEMO" ? "warn" : "ok"}>
@@ -692,7 +692,7 @@ export function ThreatGlobePage() {
                   <p className="mt-2 text-xs font-medium text-ink">No geolocated events</p>
                   <p className="mt-1 text-[11px] text-muted">
                     {mode === "LIVE"
-                      ? "Waiting for verified live telemetry from CyberKill modules."
+                      ? "Waiting for verified live telemetry from CyberCraK modules."
                       : "Adjust your filters or simulate a demo arrival."}
                   </p>
                 </div>

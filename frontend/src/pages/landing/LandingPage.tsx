@@ -67,7 +67,7 @@ export function LandingPage() {
       <header className="relative z-10 mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
         <div className="flex items-center gap-2.5">
           <Shield className="h-6 w-6 text-cyan" />
-          <span className="text-base font-bold tracking-widest text-ink">CYBERKILL</span>
+          <span className="text-base font-bold tracking-widest text-ink">CYBERCRAK</span>
         </div>
         <div className="flex items-center gap-3">
           <Link to="/login" className="rounded-lg border border-line bg-panel/80 px-4 py-2 text-xs font-medium text-ink hover:border-cyan/50">
@@ -97,7 +97,7 @@ export function LandingPage() {
                 to="/login"
                 className="rounded-xl bg-cyan px-6 py-3 text-xs font-semibold tracking-wide text-slate-950 hover:bg-cyan/90"
               >
-                ACCESS CYBERKILL
+                ACCESS CYBERCRAK
               </Link>
               <Link
                 to="/how-it-works"
@@ -128,7 +128,7 @@ export function LandingPage() {
 
       <footer className="relative z-10 border-t border-line bg-[#040814]/90 px-6 py-6 text-xs text-muted">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4">
-          <span className="font-semibold text-ink">CYBERKILL · Detect. Connect. Prevent.</span>
+          <span className="font-semibold text-ink">CYBERCRAK · Detect. Connect. Prevent.</span>
           <div className="flex flex-wrap gap-5">
             <Link to="/how-it-works" className="hover:text-ink">About</Link>
             <Link to="/integrations" className="hover:text-ink">Platform Features</Link>

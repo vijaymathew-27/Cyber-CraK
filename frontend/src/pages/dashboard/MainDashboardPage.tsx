@@ -133,8 +133,8 @@ export function MainDashboardPage() {
           </h1>
           <p className="mt-1 text-xs text-muted">
             {isDemo
-              ? "Exploring a coherent synthetic dataset across all CyberKill modules. Switch to Live Mode in the header to view connected data sources."
-              : "Connected directly to CyberKill backend services. Zero synthetic records are shown in this environment."}
+              ? "Exploring a coherent synthetic dataset across all CyberCraK modules. Switch to Live Mode in the header to view connected data sources."
+              : "Connected directly to CyberCraK backend services. Zero synthetic records are shown in this environment."}
           </p>
         </div>
 
@@ -294,7 +294,7 @@ export function MainDashboardPage() {
           </p>
           <p className="mx-auto mt-1.5 max-w-lg text-xs leading-relaxed text-muted">
             {hasLiveData
-              ? "Live mode is displaying verified counts returned by CyberKill backend services."
+              ? "Live mode is displaying verified counts returned by CyberCraK backend services."
               : "Live Mode never fills dashboards with synthetic charts. Connect an external provider under Integrations, run an authorized IP/Email/SMS check, or enroll an endpoint agent to populate real data."}
           </p>
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2">

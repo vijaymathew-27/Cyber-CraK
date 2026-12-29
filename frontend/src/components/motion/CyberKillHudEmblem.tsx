@@ -17,7 +17,7 @@ interface CyberKillHudEmblemProps {
 }
 
 /**
- * Original CyberKill intelligence reticle & shield emblem.
+ * Original CyberCraK intelligence reticle & shield emblem.
  * Pure inline SVG + GPU-composited CSS transforms — zero external assets.
  */
 export function CyberKillHudEmblem({
@@ -272,7 +272,7 @@ export function CyberKillHudEmblem({
               strokeOpacity="0.35"
               strokeWidth="0.9"
             />
-            {/* Original geometric CyberKill shield + vector notch */}
+            {/* Original geometric CyberCraK shield + vector notch */}
             <path
               d="M220 186 L246 196 V221 C246 237 234.5 248.5 220 254 C205.5 248.5 194 237 194 221 V196 Z"
               stroke={accent}

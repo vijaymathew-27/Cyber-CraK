@@ -23,7 +23,7 @@ export function ReportsAnalyticsPage() {
   const [summary, setSummary] = useState<LiveReportsSummary | null>(null);
   const [loading, setLoading] = useState(false);
   const [generating, setGenerating] = useState(false);
-  const [title, setTitle] = useState("CyberKill Security Summary");
+  const [title, setTitle] = useState("CyberCraK Security Summary");
 
   const load = async () => {
     setLoading(true);
@@ -49,7 +49,7 @@ export function ReportsAnalyticsPage() {
     setGenerating(true);
     try {
       await authApi.generateReport({
-        title: title.trim() || "CyberKill Security Summary",
+        title: title.trim() || "CyberCraK Security Summary",
         report_type: "LIVE_SUMMARY",
       });
       toast.success("Report generated", "Saved using actual live record counts.");
@@ -95,7 +95,7 @@ export function ReportsAnalyticsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `cyberkill-${isDemo ? "demo" : "live"}-report.json`;
+    a.download = `cybercrak-${isDemo ? "demo" : "live"}-report.json`;
     a.click();
     URL.revokeObjectURL(url);
   };

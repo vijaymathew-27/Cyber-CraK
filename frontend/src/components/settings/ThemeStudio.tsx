@@ -270,7 +270,7 @@ function ThemePreview({ theme }: { theme: CyberKillTheme }) {
             <span className="grid h-5 w-5 place-items-center rounded-md border border-brand/40 bg-gradient-to-br from-brand/30 to-cyan/10">
               <Palette className="h-3 w-3 text-cyan" />
             </span>
-            <span className="text-[8px] font-bold tracking-[0.12em] text-ink">CYBERKILL</span>
+            <span className="text-[8px] font-bold tracking-[0.12em] text-ink">CYBERCRAK</span>
           </div>
           {["Command centre", "Investigations", "KinesisGraph", "Callers", "Reports"].map((item, i) => (
             <span

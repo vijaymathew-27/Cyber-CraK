@@ -120,7 +120,7 @@ export function AiSecurityAssistantPage() {
             ))}
           </div>
           <p className="mt-4 text-[10px] leading-relaxed text-faint">
-            Grounded strictly on active {mode} mode CyberKill ESM records. Responses cite actual device, CVE, event, and incident IDs.
+            Grounded strictly on active {mode} mode CyberCraK ESM records. Responses cite actual device, CVE, event, and incident IDs.
           </p>
         </SectionCard>
 
@@ -130,7 +130,7 @@ export function AiSecurityAssistantPage() {
               {turns.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 text-center text-xs text-muted">
                   <Bot className="h-10 w-10 text-cyan" />
-                  <p className="mt-3 text-sm font-semibold text-ink">CyberKill AI Endpoint Analyst Ready</p>
+                  <p className="mt-3 text-sm font-semibold text-ink">CyberCraK AI Endpoint Analyst Ready</p>
                   <p className="mt-1 max-w-md">
                     Select a suggested query or ask about endpoint risk scores, CVE exposure, compliance gaps, or cross-channel incidents in <strong>{mode}</strong> mode.
                   </p>
@@ -180,7 +180,7 @@ export function AiSecurityAssistantPage() {
               <input
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={`Ask CyberKill AI about ${mode} endpoints, CVEs, or incidents...`}
+                placeholder={`Ask CyberCraK AI about ${mode} endpoints, CVEs, or incidents...`}
                 className="flex-1 rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-ink outline-none focus:border-cyan"
                 disabled={loading}
               />

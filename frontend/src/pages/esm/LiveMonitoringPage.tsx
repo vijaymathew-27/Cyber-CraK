@@ -98,7 +98,7 @@ export function LiveMonitoringPage() {
         <SectionCard title="Agent Architecture" subtitle="Required for genuine OS inspection" icon={<Terminal className="h-4 w-4" />}>
           <div className="space-y-3 text-xs text-muted">
             <p>
-              A web browser cannot inspect local processes, software packages, or firewall state directly. Connect real hosts using CyberKill&apos;s authenticated agent endpoints:
+              A web browser cannot inspect local processes, software packages, or firewall state directly. Connect real hosts using CyberCraK&apos;s authenticated agent endpoints:
             </p>
             <div className="space-y-1.5 rounded-lg border border-line bg-canvas p-3 font-mono text-[10px] text-cyan">
               <div>POST /api/v1/esm/agent/enroll</div>

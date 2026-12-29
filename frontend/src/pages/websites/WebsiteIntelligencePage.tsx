@@ -100,7 +100,7 @@ export function WebsiteIntelligencePage() {
       <div className="flex items-start gap-2.5 rounded-lg border border-line bg-panel px-4 py-3">
         <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-cyan" />
         <p className="text-[11px] leading-relaxed text-muted">
-          <span className="font-medium text-ink">Safe investigation:</span> CyberKill inspects URLs, DNS and passive
+          <span className="font-medium text-ink">Safe investigation:</span> CyberCraK inspects URLs, DNS and passive
           reputation records in an isolated environment. Potentially malicious pages are never browsed in your normal
           browser, and clicking extracted links is disabled.
         </p>

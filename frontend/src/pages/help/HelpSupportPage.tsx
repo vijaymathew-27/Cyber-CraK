@@ -46,7 +46,7 @@ export function HelpSupportPage() {
             Help &amp; Support
           </h1>
           <p className="mt-1 max-w-2xl text-xs leading-relaxed text-muted">
-            New to cybersecurity? This plain-English guide explains what every CyberKill module does, how risk scores work, and how to tell real data apart from demo examples.
+            New to cybersecurity? This plain-English guide explains what every CyberCraK module does, how risk scores work, and how to tell real data apart from demo examples.
           </p>
         </div>
         <Button variant="primary" onClick={() => setTourOpen(true)}>
@@ -62,13 +62,13 @@ export function HelpSupportPage() {
           Understanding Data Labels
         </h2>
         <p className="mt-1 text-xs text-muted">
-          CyberKill never mixes sample data with real security records. Look for these badges on dashboards, maps, and reports:
+          CyberCraK never mixes sample data with real security records. Look for these badges on dashboards, maps, and reports:
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           <div className="rounded-lg border border-line bg-surface/50 p-3.5">
             <DataStateBadge state="LIVE_DATA" />
             <p className="mt-2 text-xs text-muted">
-              Real checks, authenticated agents, or verified webhooks recorded by CyberKill.
+              Real checks, authenticated agents, or verified webhooks recorded by CyberCraK.
             </p>
           </div>
           <div className="rounded-lg border border-line bg-surface/50 p-3.5">
@@ -90,7 +90,7 @@ export function HelpSupportPage() {
       <section className="rounded-xl border border-line bg-panel p-5">
         <h2 className="text-sm font-semibold text-ink">How Risk Scores Work (0–100)</h2>
         <p className="mt-1 text-xs text-muted">
-          Whenever CyberKill inspects a device, IP address, email, text message, or phone call, it calculates a simple score from 0 (safest) to 100 (highest risk):
+          Whenever CyberCraK inspects a device, IP address, email, text message, or phone call, it calculates a simple score from 0 (safest) to 100 (highest risk):
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {RISK_BANDS.map((band) => (
@@ -107,7 +107,7 @@ export function HelpSupportPage() {
       <section className="rounded-xl border border-line bg-panel p-5">
         <h2 className="flex items-center gap-2 text-sm font-semibold text-ink">
           <BookOpen className="h-4 w-4 text-cyan" />
-          What Each CyberKill Module Does
+          What Each CyberCraK Module Does
         </h2>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {ORDERED_MODULES.map((m) => {

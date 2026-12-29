@@ -13,7 +13,7 @@ function FullPageLoader() {
     <div className="flex min-h-dvh flex-col items-center justify-center bg-[#03060d] text-center">
       <CyberKillHudEmblem mode="authenticating" size={180} showCoreIcon />
       <p className="mt-2 font-mono text-xs tracking-[0.16em] text-ink">
-        VERIFYING CYBERKILL SESSION
+        VERIFYING CYBERCRAK SESSION
       </p>
       <p className="mt-1 text-xs text-muted">Checking permissions securely</p>
     </div>
@@ -96,7 +96,7 @@ export function AccessDeniedView({
         You don&apos;t have permission to open {label}
       </h1>
       <p className="mt-2 text-xs leading-relaxed text-muted">
-        Your current role is <strong className="text-ink">{user?.role_label}</strong>. CyberKill enforces module permissions on both the interface and backend server to keep sensitive security tools protected.
+        Your current role is <strong className="text-ink">{user?.role_label}</strong>. CyberCraK enforces module permissions on both the interface and backend server to keep sensitive security tools protected.
       </p>
 
       {!submitted ? (

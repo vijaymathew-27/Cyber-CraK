@@ -1,4 +1,4 @@
-// Deterministic, internally consistent synthetic dataset for CyberKill DEMO MODE.
+// Deterministic, internally consistent synthetic dataset for CyberCraK DEMO MODE.
 // Zero randomness: records stay identical across page refreshes and cross-link across modules.
 // Strictly never used in LIVE MODE.
 
@@ -837,7 +837,7 @@ export const DEMO_INCIDENTS: DemoIncidentRecord[] = [
     timeline: [
       { time: "09:35 UTC", event: "Phishing email EML-401 flagged for failed SPF/DKIM/DMARC.", actor: "Email Analyzer" },
       { time: "09:42 UTC", event: "WKST-FIN-04 contacted 185.220.101.47.", actor: "Endpoint Agent" },
-      { time: "09:46 UTC", event: "Correlation engine grouped Email, IP, and Endpoint records.", actor: "CyberKill Correlation" },
+      { time: "09:46 UTC", event: "Correlation engine grouped Email, IP, and Endpoint records.", actor: "CyberCraK Correlation" },
       { time: "09:52 UTC", event: "Analyst initiated password reset and containment review.", actor: "SOC Analyst" },
     ],
     notes: [
@@ -1028,7 +1028,7 @@ export const DEMO_CORRELATIONS: DemoCorrelationChain[] = [
       },
       {
         step: 5,
-        channel: "CyberKill Correlation Engine",
+        channel: "CyberCraK Correlation Engine",
         label: "Unified incident created for investigation",
         indicator: "INC-2041",
         detail: "Grouped evidence attached with recommended containment actions for the analyst.",

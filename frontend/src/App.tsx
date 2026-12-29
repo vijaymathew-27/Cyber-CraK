@@ -61,7 +61,7 @@ function NotFoundPage() {
       <p className="mt-4 font-mono text-xs text-faint">404 · PAGE NOT FOUND</p>
       <h1 className="mt-1 text-xl font-semibold text-ink">This page does not exist</h1>
       <p className="mt-1 max-w-sm text-xs text-muted">
-        Return to your dashboard to continue using CyberKill.
+        Return to your dashboard to continue using CyberCraK.
       </p>
       <Link to={getLandingRouteForUser(user)} className="mt-5">
         <Button variant="primary">Back to Dashboard</Button>

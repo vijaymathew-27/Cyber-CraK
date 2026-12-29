@@ -419,7 +419,7 @@ export function EmailIntelligencePage() {
 
             <p className="mt-3 flex items-start gap-1.5 text-[10px] leading-relaxed text-faint">
               <ShieldCheck className="mt-0.5 h-3 w-3 shrink-0 text-cyan" />
-              Links are inspected passively. CyberKill never opens potentially malicious links in your browser.
+              Links are inspected passively. CyberCraK never opens potentially malicious links in your browser.
             </p>
           </SectionCard>
 

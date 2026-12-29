@@ -559,7 +559,7 @@ export function CommandCentrePage() {
       </div>
 
       <p className="px-1 pb-1 font-mono text-[9.5px] leading-relaxed text-faint">
-        All counts, topologies, streams and timelines on this page are synthetic demonstration data. CyberKill does not
+        All counts, topologies, streams and timelines on this page are synthetic demonstration data. CyberCraK does not
         claim real-time threat detection from this interface. Reputation signals are probabilistic and never proof of
         identity, location or malicious intent on their own.
       </p>

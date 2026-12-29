@@ -124,7 +124,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
         <footer className="border-t border-line px-6 py-3.5">
           <div className="mx-auto flex max-w-[1480px] flex-col items-start justify-between gap-1 text-[11px] text-faint sm:flex-row sm:items-center">
-            <span>CyberKill Security Operations Platform</span>
+            <span>CyberCraK Security Operations Platform</span>
             <span>{mode === "DEMO" ? "Demo Environment (Synthetic Data)" : "Live Environment (Connected Sources)"}</span>
           </div>
         </footer>

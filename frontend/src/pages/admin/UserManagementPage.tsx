@@ -192,7 +192,7 @@ export function UserManagementPage() {
           <h1 className="flex items-center gap-2 text-xl font-semibold text-ink">
             <Users className="h-5 w-5 text-cyan" />
             User Management
-            <InfoTip text="Control who can access CyberKill, assign specific security modules, review access requests, and issue single-use password reset tokens without viewing user passwords." />
+            <InfoTip text="Control who can access CyberCraK, assign specific security modules, review access requests, and issue single-use password reset tokens without viewing user passwords." />
           </h1>
           <p className="mt-1 text-xs text-muted">
             Manage user accounts, role-based permissions, access requests, and security audit logs.

@@ -129,7 +129,7 @@ export function AlertsIncidentsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `cyberkill-${isDemo ? "demo" : "live"}-incidents.csv`;
+    a.download = `cybercrak-${isDemo ? "demo" : "live"}-incidents.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

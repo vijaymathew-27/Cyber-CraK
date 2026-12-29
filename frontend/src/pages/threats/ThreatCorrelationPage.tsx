@@ -126,7 +126,7 @@ export function ThreatCorrelationPage() {
             })}
 
             <div className="rounded-lg border border-line bg-surface p-4 text-[11.5px] leading-relaxed text-muted">
-              <div className="mb-1.5 font-semibold text-ink">How CyberKill Evaluates Links</div>
+              <div className="mb-1.5 font-semibold text-ink">How CyberCraK Evaluates Links</div>
               <div className="flex items-center gap-1.5 text-ok">
                 <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                 <span><strong>Confirmed match:</strong> exact shared IP, URL, domain, or phone number.</span>

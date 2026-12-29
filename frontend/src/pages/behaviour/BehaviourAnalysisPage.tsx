@@ -131,7 +131,7 @@ export function BehaviourAnalysisPage() {
       <div className="rounded-lg border border-cyan/20 bg-cyan/[0.05] px-4 py-2.5">
         <p className="flex items-start gap-2 text-[11px] leading-relaxed text-cyan/90">
           <LockKeyhole className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-          Privacy by design: CyberKill evaluates derived timing, pause, paste and correction signals only. Raw
+          Privacy by design: CyberCraK evaluates derived timing, pause, paste and correction signals only. Raw
           passwords, PINs, OTPs and full keystroke content are never collected or displayed.
         </p>
       </div>

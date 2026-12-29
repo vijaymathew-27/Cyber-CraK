@@ -58,7 +58,7 @@ export function AnalyticsPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `cyberkill-demo-analytics-${range}.csv`;
+    a.download = `cybercrak-demo-analytics-${range}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -152,7 +152,7 @@ export function AnalyticsPage() {
           {/* Category Distribution */}
           <section className="rounded-lg border border-line bg-panel p-5">
             <h2 className="text-sm font-semibold text-ink">Category Distribution</h2>
-            <p className="mb-4 text-[11px] text-faint">Volume across CyberKill modules</p>
+            <p className="mb-4 text-[11px] text-faint">Volume across CyberCraK modules</p>
             <div className="h-[240px]">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={DEMO_ANALYTICS.category_distribution}>

@@ -316,7 +316,7 @@ export function evaluateEndpointRisk(
     breakdown.push({ factor: "Unusual Network Connections", weight: 10, points: pts, available: true, detail: `${total} suspicious connection(s)` });
     if (total > 0) {
       reasons.push(`${total} unusual or flagged outbound network connection(s)`);
-      recommendations.push("Cross-check flagged domains/IPs with CyberKill Email, URL, and IP Intelligence");
+      recommendations.push("Cross-check flagged domains/IPs with CyberCraK Email, URL, and IP Intelligence");
     }
   }
 
@@ -847,7 +847,7 @@ export function createEsmRouter(hooks: EsmHooks) {
         timestamp: isoMinutesAgo(18),
         severity: "CRITICAL",
         title: "Outbound DNS & HTTPS connection to phishing domain secure-verify-account.com",
-        explanation: "Authorized network telemetry recorded an outbound connection matching a domain previously flagged in CyberKill Email Intelligence.",
+        explanation: "Authorized network telemetry recorded an outbound connection matching a domain previously flagged in CyberCraK Email Intelligence.",
         recommended_action: "Correlate with Email Intelligence, inspect browser history, and verify credentials on FIN-WKS-042.",
         indicator: "secure-verify-account.com",
         source: "demo-agent-telemetry",
@@ -888,7 +888,7 @@ export function createEsmRouter(hooks: EsmHooks) {
         timestamp: isoMinutesAgo(35),
         severity: "HIGH",
         title: "SSH authentication attempt from known VPN/hosting IP 45.133.1.22",
-        explanation: "Source IP matches anonymizing datacenter infrastructure flagged in CyberKill IP Intelligence.",
+        explanation: "Source IP matches anonymizing datacenter infrastructure flagged in CyberCraK IP Intelligence.",
         recommended_action: "Enforce SSH key-only auth, rotate credentials, and block unauthorized IP ranges.",
         indicator: "45.133.1.22",
         source: "demo-agent-telemetry",
@@ -956,8 +956,8 @@ export function createEsmRouter(hooks: EsmHooks) {
         {
           id: "ACT-001",
           action: "AUTO_CORRELATION_CREATED",
-          actor: "cyberkill-correlation-engine",
-          note: "Linked 3 endpoint telemetry events with CyberKill Email/URL indicator.",
+          actor: "cybercrak-correlation-engine",
+          note: "Linked 3 endpoint telemetry events with CyberCraK Email/URL indicator.",
           executed: true,
           timestamp: isoMinutesAgo(15),
         },
@@ -1015,7 +1015,7 @@ export function createEsmRouter(hooks: EsmHooks) {
       severity: "CRITICAL",
       title: "Cross-channel correlation linked Email link to FIN-WKS-042",
       description: demoCorr.ai_assessment,
-      actor: "cyberkill-correlation-engine",
+      actor: "cybercrak-correlation-engine",
       timestamp: isoMinutesAgo(15),
     });
 
@@ -1680,7 +1680,7 @@ export function createEsmRouter(hooks: EsmHooks) {
       event_type: "PATCH_AUTHORIZATION",
       severity: nextStatus === "PATCHED" ? "LOW" : "MEDIUM",
       title: `${v.cve_id} marked ${v.patch_status}`,
-      description: `Administrator updated patch status for ${v.application} (${v.affected_endpoints.length} affected endpoint(s)). Note: CyberKill tracks authorization; deployment requires agent or MDM execution.`,
+      description: `Administrator updated patch status for ${v.application} (${v.affected_endpoints.length} affected endpoint(s)). Note: CyberCraK tracks authorization; deployment requires agent or MDM execution.`,
       actor,
       timestamp: new Date().toISOString(),
     });
@@ -1867,7 +1867,7 @@ export function createEsmRouter(hooks: EsmHooks) {
   });
 
   // -------------------------------------------------------------------------
-  // 8. Cross-Channel Threat Correlation (CyberKill USP)
+  // 8. Cross-Channel Threat Correlation (CyberCraK USP)
   // -------------------------------------------------------------------------
 
   router.get("/correlation", (req, res) => {
@@ -1900,13 +1900,13 @@ export function createEsmRouter(hooks: EsmHooks) {
             indicator_type: "DOMAIN",
             indicator_value: domain,
             channels: [
-              { channel: "Email / URL Intelligence", source_id: "CYBERKILL-INTEL", summary: `Flagged domain ${domain}`, timestamp: new Date().toISOString() },
+              { channel: "Email / URL Intelligence", source_id: "CYBERCRAK-INTEL", summary: `Flagged domain ${domain}`, timestamp: new Date().toISOString() },
               { channel: "Endpoint Security", source_id: ep.device_id, summary: `${ep.device_name} reported outbound traffic to ${domain}`, timestamp: ep.last_active_at },
             ],
             affected_endpoints: [ep.device_id],
             confidence: 0.82,
             risk_level: "High",
-            ai_assessment: "Correlated domain match across CyberKill email/URL analytics and endpoint telemetry.",
+            ai_assessment: "Correlated domain match across CyberCraK email/URL analytics and endpoint telemetry.",
             caveat: "Correlation alone does not prove compromise without host forensic confirmation.",
             linked_incident_id: null,
             created_at: new Date().toISOString(),
@@ -1924,7 +1924,7 @@ export function createEsmRouter(hooks: EsmHooks) {
             indicator_type: "IP",
             indicator_value: ip,
             channels: [
-              { channel: "IP Intelligence", source_id: "CYBERKILL-IP", summary: `Flagged high-risk IP ${ip}`, timestamp: new Date().toISOString() },
+              { channel: "IP Intelligence", source_id: "CYBERCRAK-IP", summary: `Flagged high-risk IP ${ip}`, timestamp: new Date().toISOString() },
               { channel: "Endpoint Security", source_id: ep.device_id, summary: `${ep.device_name} observed traffic with ${ip}`, timestamp: ep.last_active_at },
             ],
             affected_endpoints: [ep.device_id],
@@ -1971,10 +1971,10 @@ export function createEsmRouter(hooks: EsmHooks) {
     const rows = mode === "OFFLINE" ? timeline : timeline.filter((t) => t.data_mode === mode);
     const eps = endpointsForMode(mode);
     const incs = Array.from(incidents.values()).filter((i) => mode === "OFFLINE" || i.data_mode === mode);
-    res.setHeader("Content-Disposition", `attachment; filename="cyberkill-esm-forensic-${mode.toLowerCase()}.json"`);
+    res.setHeader("Content-Disposition", `attachment; filename="cybercrak-esm-forensic-${mode.toLowerCase()}.json"`);
     res.json({
       generated_at: new Date().toISOString(),
-      platform: "CyberKill Endpoint Security Management",
+      platform: "CyberCraK Endpoint Security Management",
       data_mode: mode,
       endpoints_count: eps.length,
       incidents_count: incs.length,
@@ -2085,7 +2085,7 @@ export function createEsmRouter(hooks: EsmHooks) {
       const interaction = await ai.interactions.create({
         model: "gemini-helium",
         system_instruction:
-          "You are CyberKill's AI Security Assistant. " +
+          "You are CyberCraK's AI Security Assistant. " +
           styleInstruction +
           " Answer ONLY using the provided JSON telemetry snapshot. NEVER invent endpoints, CVEs, events, IPs, or incidents, and NEVER pretend to have taken security actions. " +
           "If the snapshot for the active data_mode is empty (for example LIVE mode with no connected agents yet), state that clearly. " +

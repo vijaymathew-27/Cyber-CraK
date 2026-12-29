@@ -39,9 +39,9 @@ const THREAT_INTEL_MODULES: ModuleKey[] = [
 ];
 
 function getModuleInitHeadline(user: AuthUser | null): string {
-  if (!user) return "INITIALIZING CYBERKILL ENVIRONMENT";
+  if (!user) return "INITIALIZING CYBERCRAK ENVIRONMENT";
   if (user.is_admin || user.role === "SUPER_ADMIN" || user.modules.includes("user_management")) {
-    return "INITIALIZING CYBERKILL COMMAND CENTER";
+    return "INITIALIZING CYBERCRAK COMMAND CENTER";
   }
   if (user.modules.length === 0) {
     return "INITIALIZING ACCESS REQUEST PORTAL";
@@ -59,7 +59,7 @@ function getModuleInitHeadline(user: AuthUser | null): string {
   if (hasOnlyThreatIntel) {
     return "INITIALIZING THREAT INTELLIGENCE MODULE";
   }
-  return "INITIALIZING CYBERKILL WORKSPACE";
+  return "INITIALIZING CYBERCRAK WORKSPACE";
 }
 
 function prefersReducedMotion(): boolean {
@@ -73,14 +73,14 @@ const BOOT_STEPS = (moduleHeadline: string) => [
   "ACCESS GRANTED",
   moduleHeadline,
   "ESTABLISHING MODULE CONNECTIONS",
-  "CYBERKILL SYSTEM ONLINE",
+  "CYBERCRAK SYSTEM ONLINE",
 ];
 
 const SHUTDOWN_STEPS = [
   "INITIATING SECURE SHUTDOWN",
   "CLOSING ACTIVE MODULES",
   "ENDING SECURE SESSION",
-  "CYBERKILL SYSTEM OFFLINE",
+  "CYBERCRAK SYSTEM OFFLINE",
   "SECURE ACCESS TERMINAL",
 ];
 
@@ -94,7 +94,7 @@ export function SystemTransitionProvider({ children }: { children: ReactNode }) 
   const [activeUserLabel, setActiveUserLabel] = useState<string>("");
   const [activeRoleLabel, setActiveRoleLabel] = useState<string>("");
   const [moduleHeadline, setModuleHeadline] = useState<string>(
-    "INITIALIZING CYBERKILL COMMAND CENTER",
+    "INITIALIZING CYBERCRAK COMMAND CENTER",
   );
   const [logoutModalOpen, setLogoutModalOpen] = useState(false);
 
@@ -339,7 +339,7 @@ export function SystemTransitionProvider({ children }: { children: ReactNode }) 
           {/* Readout block */}
           <div className="relative z-10 mt-2 flex w-full max-w-md flex-col items-center px-6 text-center">
             <p className="font-mono text-[10px] tracking-[0.28em] text-cyan/80">
-              CYBERKILL OS · SECURE INITIALIZATION
+              CYBERCRAK OS · SECURE INITIALIZATION
             </p>
             <p
               key={currentMessage}
@@ -415,7 +415,7 @@ export function SystemTransitionProvider({ children }: { children: ReactNode }) 
 
           <div className="relative z-10 mt-2 flex w-full max-w-md flex-col items-center px-6 text-center">
             <p className="font-mono text-[10px] tracking-[0.28em] text-cyan/70">
-              CYBERKILL OS · SESSION TERMINATION
+              CYBERCRAK OS · SESSION TERMINATION
             </p>
             <p
               key={currentMessage}
@@ -458,7 +458,7 @@ export function SystemTransitionProvider({ children }: { children: ReactNode }) 
                 </div>
                 <div>
                   <h2 id="ck-logout-title" className="text-sm font-semibold text-ink">
-                    Sign out of CyberKill?
+                    Sign out of CyberCraK?
                   </h2>
                   <p className="mt-0.5 text-xs text-muted">
                     Your active session will be terminated securely.

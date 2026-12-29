@@ -90,7 +90,7 @@ export function Sidebar({ collapsed, onToggle, mobileOpen, onCloseMobile }: Side
           {!compact && (
             <div className="min-w-0 leading-tight">
               <div className="truncate text-sm font-semibold tracking-tight text-ink">
-                CyberKill
+                CyberCraK
               </div>
               <div className="truncate font-mono text-[10px] text-faint">
                 SECURITY PLATFORM
